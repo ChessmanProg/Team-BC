@@ -13,7 +13,6 @@ const icons={
  "quick-links":'<path d="M10 13a4 4 0 0 0 6 .5l4-4a4 4 0 0 0-5.7-5.7l-2.1 2.1M14 11a4 4 0 0 0-6-.5l-4 4a4 4 0 0 0 5.7 5.7l2.1-2.1"/>',
  "bc-ai":'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6a9 9 0 0 1 0 12.8m12.8-12.8a9 9 0 0 0 0 12.8"/>',
  "bc-ai-comment-template":'<path d="M4 5h16v12H9l-5 4zM8 9h8m-8 4h5"/>',
- "work-requests":'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16m6-16v16M6 8h1m5 4h1m5-4h1"/>',
  "team-requests":'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/>',
  search:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
  focus:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><circle cx="12" cy="12" r="3"/>',
@@ -30,7 +29,6 @@ const descriptions={
  "quick-links":["Quick Links","Your team’s useful resources"],
  "bc-ai":["Photo Court","Shoot, upload and browse photos"],
  "bc-ai-comment-template":["Comment Templates","Find and copy team templates"],
- "work-requests":["Work Requests","Follow requests from start to finish"],
  "team-requests":["Team requests","Review team membership requests"]
 };
 function element(tag,className,text){
@@ -158,7 +156,7 @@ function addOverview(){
   const launchpad=element("section","nexus-launchpad"),head=element("div","nexus-launch-head"),heading=element("div");
   heading.append(element("h3","","Shortcuts"));
   head.append(heading);const grid=element("div","nexus-launch-grid");
-  for(const page of ["coaching","bc-ai","bc-ai-comment-template","work-requests"]){
+  for(const page of ["coaching","bc-ai","bc-ai-comment-template"]){
    if(!allowed(page))continue;
    const [name,detail]=descriptions[page];const tile=element("button","nexus-tile");tile.type="button";
    tile.append(glyph(page),element("span","",name),element("small","",detail));tile.addEventListener("click",()=>go(page));grid.append(tile);
@@ -194,7 +192,7 @@ if(sidebar&&bottom&&typeof HTMLDialogElement!=="undefined"){
  const exit=button("quantum-close","Close");exit.addEventListener("click",()=>orbitDialog.close());heading.append(exit);
  const ring=element("div","quantum-ring"), center=element("div","quantum-center","BC");center.setAttribute("aria-hidden","true");
  const account=element("div","quantum-account");orbitDialog.append(heading,ring,account);document.body.append(orbitDialog);
- const labels={overview:"Overview",agents:"Agents",coaching:"Coaching","ic-logs":"IC Logs","quick-links":"Links","bc-ai":"Photos","bc-ai-comment-template":"Templates","work-requests":"Requests","team-requests":"Team"};
+ const labels={overview:"Overview",agents:"Agents",coaching:"Coaching","ic-logs":"IC Logs","quick-links":"Links","bc-ai":"Photos","bc-ai-comment-template":"Templates","team-requests":"Team"};
  function drawOrbit(){
   ring.replaceChildren(center);account.replaceChildren();
   const available=navButtons();

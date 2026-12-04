@@ -4,7 +4,7 @@
 .bc-agent-summary article, .bc-agent-directory, .bc-agent-profile,
 .bc-coaching-summary, .bc-coaching-schedule, .bc-coaching-resources,
 .bc-ic-stat, .bc-ic-table-panel, .bc-ic-detail,
-.bc-quicklink-card, .bc-template-card, .bc-work-column {
+.bc-quicklink-card, .bc-template-card {
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -17,7 +17,7 @@
 .content-panel { margin-bottom: 16px; }
 .content-panel h2 { font-size: 1.2rem; }
 .content-panel > p { margin-block: 8px; }
-.panel-heading, .bc-coaching-section-head, .bc-ic-panel-head, .bc-work-toolbar {
+.panel-heading, .bc-coaching-section-head, .bc-ic-panel-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -25,9 +25,9 @@
   gap: 12px;
   margin-bottom: 14px;
 }
-.panel-heading p, .bc-work-toolbar p { margin: 0; }
+.panel-heading p { margin: 0; }
 .empty-state, .bc-agent-no-results, .bc-agent-profile-empty, .bc-quicklinks-empty,
-.bc-ic-empty, .bc-work-empty, .bc-coaching-empty, .bc-coaching-resource-empty {
+.bc-ic-empty, .bc-coaching-empty, .bc-coaching-resource-empty {
   padding: 21px 13px;
   color: var(--muted);
   font-size: .875rem;
@@ -39,7 +39,7 @@
   gap: 14px;
 }
 .bc-coaching-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.bc-overview-kpis, .bc-agent-summary, .bc-ic-stats, .bc-work-stats {
+.bc-overview-kpis, .bc-agent-summary, .bc-ic-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
@@ -47,7 +47,7 @@
 .bc-agent-card-top, .bc-kpi-top, .bc-overview-panel-head, .bc-overview-metric-row,
 .bc-agent-profile-head, .bc-agent-detail-row, .bc-agent-profile-footer,
 .bc-coaching-session-footer, .bc-coaching-guideline-foot, .bc-ic-detail-head,
-.bc-work-card-top, .bc-template-card-top, .bc-quicklinks-group-head {
+.bc-template-card-top, .bc-quicklinks-group-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -55,7 +55,7 @@
   gap: 8px;
 }
 .bc-kpi-icon, .bc-empty-mark, .bc-team-emblem, .team-card-icon, .bc-agent-avatar,
-.bc-ic-agent-avatar, .bc-coaching-resource-icon, .bc-quicklink-icon, .bc-work-assignee-mark {
+.bc-ic-agent-avatar, .bc-coaching-resource-icon, .bc-quicklink-icon {
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
@@ -66,7 +66,7 @@
   color: var(--accent-strong);
   font-weight: 700;
 }
-.bc-agent-status, .bc-ic-category, .bc-template-category, .bc-work-priority, .bc-panel-dot {
+.bc-agent-status, .bc-ic-category, .bc-template-category, .bc-panel-dot {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -79,14 +79,12 @@
   line-height: 1.4;
 }
 .bc-agent-status.is-active, .bc-ic-category.is-reported, .bc-panel-dot { background: var(--mint); color: var(--mint-ink); }
-.bc-ic-category.is-not-reported, .bc-work-priority.priority-high, .bc-work-priority.priority-urgent { background: var(--rose); color: var(--rose-ink); }
-.bc-work-priority.priority-medium { background: var(--peach); color: var(--peach-ink); }
+.bc-ic-category.is-not-reported { background: var(--rose); color: var(--rose-ink); }
 
 .bc-agent-profile-head button, .bc-agent-invite, .bc-coaching-month button,
 .bc-coaching-toolbar button, .bc-coaching-session-actions :is(button, a),
 .bc-ic-detail-actions button, .bc-ic-export, .bc-ic-add, .bc-ic-view,
 .bc-quicklinks-add, .bc-quicklinks-filters button,
-.bc-work-add, .bc-work-close, .bc-work-cancel, .bc-work-delete,
 .nexus-hero-actions button, .nexus-quote-action, .quantum-core,
 .quantum-close, .quantum-account-button, .infinity-chip {
   display: inline-flex;
@@ -104,30 +102,30 @@
   font-weight: 700;
 }
 :is(.bc-agent-invite, .bc-coaching-schedule-button, .bc-coaching-join, .bc-ic-export, .bc-ic-add,
-.bc-quicklinks-add, .bc-work-add, .nexus-hero-actions button:first-child) {
+.bc-quicklinks-add, .nexus-hero-actions button:first-child) {
   color: white;
   background: var(--accent);
   border-color: var(--accent);
 }
-:is(.bc-coaching-delete, #ic-delete-selected, .bc-work-delete) { color: #8b2548; }
+:is(.bc-coaching-delete, #ic-delete-selected) { color: #8b2548; }
 :is(.bc-agent-profile-head button, .bc-coaching-month button, .bc-coaching-session-actions button,
 .bc-ic-view, .bc-quicklinks-filters button,
-.bc-work-cancel, .quantum-core, .infinity-chip):hover { background: var(--accent-soft); color: var(--accent-strong); }
+.quantum-core, .infinity-chip):hover { background: var(--accent-soft); color: var(--accent-strong); }
 :is(.bc-agent-invite, .bc-coaching-schedule-button, .bc-coaching-join, .bc-ic-export, .bc-ic-add,
-.bc-quicklinks-add, .bc-work-add, .nexus-hero-actions button:first-child):hover { background: var(--accent-strong); color: #fff; }
+.bc-quicklinks-add, .nexus-hero-actions button:first-child):hover { background: var(--accent-strong); color: #fff; }
 .bc-quicklinks-filters .is-active, .infinity-chip[aria-pressed="true"] {
   background: var(--accent-soft);
   border-color: var(--accent-soft);
   color: var(--accent-strong);
 }
-.bc-agents-toolbar, .bc-ic-toolbar, .bc-quicklinks-toolbar, .bc-work-filters {
+.bc-agents-toolbar, .bc-ic-toolbar, .bc-quicklinks-toolbar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 14px;
 }
-.bc-agent-search, .bc-ic-search, .bc-quicklinks-search, .bc-work-filters > label {
+.bc-agent-search, .bc-ic-search, .bc-quicklinks-search {
   display: flex;
   align-items: center;
   flex: 1 0 210px;
@@ -139,16 +137,16 @@
   background: var(--surface);
   color: var(--muted);
 }
-:is(.bc-agent-search, .bc-ic-search, .bc-quicklinks-search, .bc-work-filters > label) input {
+:is(.bc-agent-search, .bc-ic-search, .bc-quicklinks-search) input {
   width: 100%;
   padding-inline: 0;
   border: 0;
 }
-:is(.bc-agent-search, .bc-ic-search, .bc-quicklinks-search, .bc-work-filters > label):focus-within {
+:is(.bc-agent-search, .bc-ic-search, .bc-quicklinks-search):focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-:is(.bc-agent-search, .bc-ic-search, .bc-quicklinks-search, .bc-work-filters > label) input:focus-visible { outline: 0; }
+:is(.bc-agent-search, .bc-ic-search, .bc-quicklinks-search) input:focus-visible { outline: 0; }
 
 /* Team selection and shared record forms */
 .team-selection { padding: clamp(18px, 7vw, 85px) 16px; }
@@ -177,24 +175,24 @@
 .team-card:is([data-team-key="gemma"], [data-request-team="gemma"]) .team-card-icon { background: var(--mint); color: var(--mint-ink); }
 .team-card:is([data-team-key="lev"], [data-request-team="lev"]) .team-card-icon { background: var(--peach); color: var(--peach-ink); }
 .team-card small { color: var(--muted); font-size: .8125rem; }
-.record-form, .bc-work-form {
+.record-form {
   padding: 17px;
   margin: 10px 0 18px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
 }
-.form-grid, .bc-work-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.form-grid label, .bc-work-form label { display: grid; align-content: start; gap: 5px; font-size: .875rem; font-weight: 600; }
-.form-grid label:has(textarea), .bc-template-full, .bc-work-form-grid label:has(textarea) { grid-column: 1 / -1; }
-.form-grid :is(input, select, textarea), .bc-work-form :is(input, select, textarea) { width: 100%; }
-.form-actions, .record-actions, .bc-work-form-actions, .request-actions {
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.form-grid label { display: grid; align-content: start; gap: 5px; font-size: .875rem; font-weight: 600; }
+.form-grid label:has(textarea), .bc-template-full { grid-column: 1 / -1; }
+.form-grid :is(input, select, textarea) { width: 100%; }
+.form-actions, .record-actions, .request-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 7px;
 }
-.form-actions, .bc-work-form-actions { margin-top: 13px; }
+.form-actions { margin-top: 13px; }
 .records-wrap, .bc-ic-table-scroll { overflow: auto; max-width: 100%; }
 .records-table, .bc-ic-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
 :is(.records-table, .bc-ic-table) :is(th, td) { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; }
@@ -319,10 +317,10 @@
 .nexus-tile:hover { border-color: var(--accent); }
 
 /* Agent directory and coaching */
-.bc-agent-summary, .bc-ic-stats, .bc-work-stats { margin: 12px 0 16px; }
-.bc-agent-summary article, .bc-ic-stat, .bc-work-stats article { padding: 13px; }
-.bc-agent-summary strong, .bc-ic-stat strong, .bc-work-stats strong { display: block; font-size: 1.4rem; line-height: 1.15; }
-.bc-agent-summary span, .bc-ic-stat span, .bc-work-stats span { color: var(--muted); font-size: .8125rem; }
+.bc-agent-summary, .bc-ic-stats { margin: 12px 0 16px; }
+.bc-agent-summary article, .bc-ic-stat { padding: 13px; }
+.bc-agent-summary strong, .bc-ic-stat strong { display: block; font-size: 1.4rem; line-height: 1.15; }
+.bc-agent-summary span, .bc-ic-stat span { color: var(--muted); font-size: .8125rem; }
 .bc-agent-section-head, .bc-coaching-summary, .bc-coaching-summary-count,
 .bc-coaching-month, .bc-coaching-toolbar, .bc-coaching-session-actions {
   display: flex;
@@ -395,9 +393,8 @@
 .bc-coaching-guidelines p, .bc-coaching-empty p, .bc-coaching-resource-empty p { margin: 4px 0; }
 .bc-coaching-guideline-foot { margin-top: 6px; }
 
-/* IC logs, resources, templates, and work requests */
-.bc-ic-date-range, .bc-ic-detail-actions, .bc-quicklinks-filters, .bc-template-actions,
-.bc-work-card-controls, .bc-work-card-meta {
+/* IC logs, resources, and templates */
+.bc-ic-date-range, .bc-ic-detail-actions, .bc-quicklinks-filters, .bc-template-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -425,12 +422,10 @@
 .bc-ic-detail-notes p { margin: 4px 0; white-space: pre-wrap; }
 .bc-ic-detail-empty { color: var(--muted); padding-block: 15px; }
 .bc-ic-detail-empty strong { display: block; color: var(--ink); }
-.bc-quicklinks-groups, .bc-work-columns { display: grid; gap: 12px; }
-.bc-quicklinks-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; }
-.bc-quicklinks-group-head span, .bc-work-date,
-.bc-work-card-meta, .bc-work-description, .bc-work-due, .infinity-count { color: var(--muted); font-size: .8125rem; }
-.bc-template-card, .bc-work-card { padding: 13px; }
-.bc-template-card h3, .bc-work-card h4 { font-size: 1rem; margin-top: 2px; }
+.bc-quicklinks-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.bc-quicklinks-group-head span, .infinity-count { color: var(--muted); font-size: .8125rem; }
+.bc-template-card { padding: 13px; }
+.bc-template-card h3 { font-size: 1rem; margin-top: 2px; }
 
 .bc-quicklink-card {
   --link-tint: var(--accent-soft);
@@ -563,18 +558,6 @@
 .bc-template-category { background: var(--accent-soft); color: var(--accent-strong); }
 .infinity-categories { display: flex; flex-wrap: wrap; gap: 5px; }
 .infinity-count:empty { display: none; }
-.bc-work-columns { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.bc-work-column { padding: 10px; background: #f0eff4; }
-.bc-work-column > header, .bc-work-form-heading { display: flex; justify-content: space-between; align-items: center; gap: 7px; }
-.bc-work-column header h3 { margin: 0; font-size: .88rem; }
-.bc-work-count { color: var(--muted); font-weight: 700; }
-.bc-work-card { margin-top: 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
-.bc-work-card h4 { margin: 8px 0 3px; }
-.bc-work-description { margin: 0 0 7px; white-space: pre-wrap; }
-.bc-work-card-controls { margin-top: 8px; }
-.bc-work-card-controls select { max-width: 100%; min-height: 34px; font-size: .78rem; }
-.bc-work-stats article { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.bc-work-assignee-mark { width: 25px; height: 25px; }
 
 /* Workspace find and map */
 #nexus-command-dialog, .quantum-dialog {
@@ -664,7 +647,7 @@ html[data-nexus-focus="on"] .bc-overview-quote { display: none; }
 html[data-nexus-focus="on"] .bc-overview-lower { grid-template-columns: minmax(0, 1fr); }
 
 @media (max-width: 1100px) {
-  .bc-work-columns, .bc-quicklinks-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bc-quicklinks-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bc-ic-layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
@@ -674,9 +657,8 @@ html[data-nexus-focus="on"] .bc-overview-lower { grid-template-columns: minmax(0
   .quantum-core { grid-column: 2; grid-row: 1; align-self: center; margin: 0; }
 }
 @media (max-width: 560px) {
-  .bc-overview-kpis, .bc-agent-summary, .bc-ic-stats, .bc-work-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bc-overview-lower, .bc-quicklinks-groups, .bc-work-columns,
-  .bc-template-toolbar, .form-grid, .bc-work-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .bc-overview-kpis, .bc-agent-summary, .bc-ic-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bc-overview-lower, .bc-quicklinks-groups, .bc-template-toolbar, .form-grid { grid-template-columns: minmax(0, 1fr); }
   .bc-template-toolbar :is(input, select) { width: 100%; }
   .bc-coaching-day span { font-size: .65rem; }
   .bc-ic-date-range { width: 100%; }
