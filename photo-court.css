@@ -1,0 +1,629 @@
+/* BC AI basketball photo upload court */
+#workspace .bc-ai-panel { overflow: hidden; }
+#workspace .bc-ai-panel .panel-heading { margin-bottom: 18px; }
+#workspace .bc-ai-court {
+  position: relative; isolation: isolate; min-height: 360px; overflow: hidden; cursor: pointer;
+  border: 1px solid rgba(126,208,255,.34); border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 80% 8%, rgba(84,164,255,.28), transparent 35%),
+    linear-gradient(180deg, rgba(5,29,61,.88), rgba(7,42,65,.9) 62%, rgba(14,67,77,.94));
+  box-shadow: inset 0 0 55px rgba(66,160,255,.09), 0 16px 45px rgba(0,0,0,.2);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+#workspace .bc-ai-court::before {
+  content:""; position:absolute; left:-10%; right:-10%; bottom:-95px; height:190px; z-index:-1;
+  border:2px solid rgba(174,224,255,.3); border-radius:50% 50% 0 0;
+  background:linear-gradient(180deg,rgba(46,132,164,.2),rgba(12,45,72,.12));
+}
+#workspace .bc-ai-court::after {
+  content:""; position:absolute; left:50%; bottom:-55px; width:280px; height:180px;
+  transform:translateX(-50%); border:2px solid rgba(174,224,255,.22); border-radius:50%;
+}
+#workspace .bc-ai-court.is-dragging { border-color:#8ee8ff; box-shadow:0 0 0 3px rgba(91,209,255,.18), inset 0 0 65px rgba(66,190,255,.18); }
+#workspace .bc-ai-court-lines { position:absolute; inset:0; pointer-events:none; opacity:.5;
+  background:linear-gradient(90deg,transparent 49.8%,rgba(183,225,255,.12) 50%,transparent 50.2%); }
+#workspace .bc-ai-backboard { position:absolute; top:44px; right:clamp(44px,12%,140px); width:88px; height:66px;
+  border:4px solid rgba(221,246,255,.86); border-radius:5px; background:rgba(145,213,255,.08);
+  box-shadow:0 0 22px rgba(94,201,255,.18); }
+#workspace .bc-ai-hoop { position:absolute; top:111px; right:clamp(52px,13%,148px); width:82px; height:17px;
+  border:5px solid #ff9d55; border-top-width:4px; border-radius:50%; transform:perspective(80px) rotateX(8deg);
+  box-shadow:0 0 14px rgba(255,127,59,.45); z-index:4; }
+#workspace .bc-ai-net { position:absolute; left:7px; right:7px; top:7px; height:48px; border-left:1px solid rgba(245,249,255,.7); border-right:1px solid rgba(245,249,255,.7);
+  background:repeating-linear-gradient(75deg,transparent 0 10px,rgba(245,249,255,.55) 10px 11px,transparent 11px 20px);
+  clip-path:polygon(0 0,100% 0,75% 100%,25% 100%); transform-origin:top; }
+#workspace .bc-ai-instructions { position:absolute; left:clamp(18px,5%,64px); top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:8px; max-width:55%; color:#eaf8ff; pointer-events:none; }
+#workspace .bc-ai-instructions strong { font-size:clamp(24px,3vw,36px); letter-spacing:-.04em; }
+#workspace .bc-ai-instructions span { color:#b7d9f1; font-size:14px; }
+#workspace .bc-ai-instructions small { color:#89b5d2; font-size:11px; }
+#workspace .bc-ai-ball { position:absolute; right:clamp(72px,17%,190px); bottom:42px; z-index:5; font-size:58px; line-height:1; filter:drop-shadow(0 8px 8px rgba(0,0,0,.35)); transition:transform .3s ease; }
+#workspace .bc-ai-selected { position:absolute; left:clamp(18px,5%,64px); bottom:26px; max-width:52%; overflow-wrap:anywhere; padding:10px 13px; border:1px solid rgba(149,226,255,.34); border-radius:12px; background:rgba(2,18,38,.72); color:#e6f7ff; font-size:12px; backdrop-filter:blur(8px); }
+#workspace .bc-ai-selected[hidden] { display:none; }
+#workspace .bc-ai-controls { display:flex; justify-content:center; flex-wrap:wrap; gap:10px; margin:18px 0 8px; }
+#workspace .bc-ai-controls button { min-height:42px; }
+#workspace #bc-ai-shoot:disabled { opacity:.45; cursor:not-allowed; }
+#workspace .bc-ai-score-flash { position:absolute; z-index:7; left:50%; top:24px; transform:translate(-50%,-8px) scale(.9); opacity:0; width:max-content; max-width:90%; text-align:center; color:#aaffd0; font-weight:900; letter-spacing:.08em; text-shadow:0 0 18px rgba(88,255,171,.65); transition:opacity .2s ease,transform .2s ease; }
+#workspace .bc-ai-court.shot-made .bc-ai-score-flash { opacity:1; transform:translate(-50%,0) scale(1); }
+#workspace .bc-ai-court.shooting .bc-ai-ball { animation:bc-ai-shot 950ms cubic-bezier(.18,.72,.26,1) forwards; }
+#workspace .bc-ai-court.shooting .bc-ai-net { animation:bc-ai-net 500ms ease-out 650ms; }
+#workspace .bc-ai-court.shot-made .bc-ai-hoop { animation:bc-ai-score 650ms ease-out; }
+#workspace .bc-ai-court.shot-missed .bc-ai-ball { animation:bc-ai-rebound .5s ease-out; }
+#workspace .bc-ai-court.has-photo .bc-ai-ball { filter:drop-shadow(0 0 12px rgba(255,164,75,.45)); }
+#workspace .bc-ai-gallery-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:28px; }
+#workspace .bc-ai-gallery-heading h3 { margin:0; font-size:17px; }
+#workspace .bc-ai-gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:14px; margin-top:14px; }
+#workspace .bc-ai-photo-card { min-width:0; overflow:hidden; border:1px solid rgba(143,211,224,.22); border-radius:13px; background:rgba(5,27,45,.7); color:#e8f6ff; text-decoration:none; transition:transform .2s ease,border-color .2s ease; }
+#workspace .bc-ai-photo-card:hover { transform:translateY(-3px); border-color:rgba(126,208,255,.7); }
+#workspace .bc-ai-photo-card img { display:block; width:100%; height:145px; object-fit:cover; background:rgba(255,255,255,.04); }
+#workspace .bc-ai-photo-card span { display:block; padding:9px 10px; font-size:11px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+@keyframes bc-ai-shot {
+  0% { transform:translate(0,0) rotate(0) scale(1); }
+  28% { transform:translate(-45px,-135px) rotate(150deg) scale(.9); }
+  58% { transform:translate(-85px,-205px) rotate(320deg) scale(.75); }
+  78% { transform:translate(-42px,-175px) rotate(490deg) scale(.65); }
+  100% { transform:translate(-34px,-155px) rotate(620deg) scale(.4); opacity:.15; }
+}
+@keyframes bc-ai-net { 0%,100% { transform:scaleX(1) skewX(0); } 35% { transform:scaleX(.82) skewX(8deg); } 70% { transform:scaleX(1.08) skewX(-5deg); } }
+@keyframes bc-ai-score { 0%,100% { filter:brightness(1); } 45% { filter:brightness(1.8); } }
+@keyframes bc-ai-rebound { 0% { transform:translateY(0); } 55% { transform:translate(-25px,-28px) rotate(90deg); } 100% { transform:translate(0,0) rotate(180deg); } }
+@media(max-width:640px) {
+  #workspace .bc-ai-court { min-height:330px; }
+  #workspace .bc-ai-backboard { top:35px; right:24px; transform:scale(.82); transform-origin:top right; }
+  #workspace .bc-ai-hoop { top:97px; right:28px; transform:scale(.82); transform-origin:top right; }
+  #workspace .bc-ai-instructions { top:45%; max-width:65%; }
+  #workspace .bc-ai-instructions strong { font-size:24px; }
+  #workspace .bc-ai-instructions span { font-size:12px; }
+  #workspace .bc-ai-ball { right:36px; bottom:38px; font-size:48px; }
+  #workspace .bc-ai-selected { bottom:16px; max-width:65%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #workspace .bc-ai-court.shooting .bc-ai-ball,
+  #workspace .bc-ai-court.shooting .bc-ai-net,
+  #workspace .bc-ai-court.shot-made .bc-ai-hoop,
+  #workspace .bc-ai-court.shot-missed .bc-ai-ball { animation:none; }
+}
+
+
+/* Pull-back-and-release shooting interaction for BC AI */
+#workspace .bc-ai-court { cursor: default; touch-action: pan-y; }
+#workspace .bc-ai-ball { cursor: grab; touch-action: none; user-select: none; -webkit-user-select:none; transition:filter .15s ease; }
+#workspace .bc-ai-ball.is-grabbed { cursor: grabbing; z-index:8; transform:scale(1.12); filter:drop-shadow(0 0 14px rgba(255,174,76,.75)); transition:none; }
+#workspace .bc-ai-ball.is-uploading { opacity:.35; pointer-events:none; }
+
+
+/* BC AI gallery photo management */
+#workspace .bc-ai-photo-card { display:flex; flex-direction:column; }
+#workspace .bc-ai-photo-preview { display:block; min-width:0; color:inherit; text-decoration:none; }
+#workspace .bc-ai-photo-actions { display:flex; gap:8px; padding:0 10px 10px; }
+#workspace .bc-ai-photo-actions button { flex:1; min-width:0; }
+#workspace .bc-ai-delete-button { border-color:rgba(255,110,110,.42); color:#ffd2d2; }
+#workspace .bc-ai-delete-button:hover { background:rgba(190,45,55,.2); border-color:rgba(255,110,110,.8); }
+
+
+#workspace .bc-ai-comments { padding:10px; border-top:1px solid rgba(143,211,224,.18); }
+#workspace .bc-ai-comments-heading { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:9px; }
+#workspace .bc-ai-comments-heading strong { font-size:11px; color:#d9f2ff; }
+#workspace .bc-ai-comments-heading span { font-size:9px; color:#8db8d0; }
+#workspace .bc-ai-comments-list { display:grid; gap:7px; max-height:180px; overflow:auto; }
+#workspace .bc-ai-comment { padding:8px; border:1px solid rgba(143,211,224,.14); border-radius:9px; background:rgba(2,17,32,.42); }
+#workspace .bc-ai-comment strong { font-size:10px; color:#aee6ff; }
+#workspace .bc-ai-comment time { float:right; font-size:9px; color:#789bb3; }
+#workspace .bc-ai-comment p { margin:5px 0 0; color:#d8eaf6; font-size:11px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
+#workspace .bc-ai-no-comments { margin:0; color:#88a9bf; font-size:10px; line-height:1.5; }
+#workspace .bc-ai-comment-form { display:grid; gap:7px; margin-top:9px; }
+#workspace .bc-ai-comment-form textarea { width:100%; min-height:56px; resize:vertical; padding:9px; border:1px solid rgba(143,211,224,.24); border-radius:9px; color:#e8f6ff; background:rgba(2,17,32,.56); font:inherit; font-size:11px; }
+#workspace .bc-ai-comment-form textarea:focus { outline:2px solid rgba(126,208,255,.5); border-color:rgba(126,208,255,.65); }
+#workspace .bc-ai-comment-form button { justify-self:stretch; font-size:11px; }
+
+/* Figma 5:317 — BC AI Photo Court */
+#workspace .bc-ai-panel{padding:0;border:0;background:transparent;box-shadow:none;overflow:visible}
+#workspace .bc-ai-panel:before{display:none}
+#workspace .bc-ai-panel .panel-heading{margin:0 0 14px;gap:12px}
+#workspace .bc-ai-panel .panel-heading h2{margin:0 0 3px;color:#f2f7fa;font-size:22px;line-height:1.2}
+#workspace .bc-ai-panel .panel-heading h2:before{content:'◉';display:inline-block;margin-right:11px;color:#21d4a0;font-size:23px}
+#workspace .bc-ai-panel .panel-heading p{margin:0;color:#91a3b1;font-size:11px}
+#workspace .bc-ai-panel .bc-ai-court{min-height:158px;height:158px;border:1px solid rgba(16,185,129,.5);border-radius:11px;background:linear-gradient(90deg,#101d27,#101d27);box-shadow:inset 0 0 38px rgba(16,185,129,.04);cursor:default}
+#workspace .bc-ai-panel .bc-ai-court:before{left:42%;right:-4%;bottom:-85px;height:200px;border:1px solid rgba(16,185,129,.16);border-radius:0;background:transparent;transform:skewX(-24deg)}
+#workspace .bc-ai-panel .bc-ai-court:after{left:65%;bottom:28px;width:180px;height:80px;border:1px solid rgba(16,185,129,.13);border-radius:50%;transform:none}
+#workspace .bc-ai-panel .bc-ai-court-lines{opacity:.35;background:linear-gradient(90deg,transparent 63.5%,rgba(16,185,129,.16) 63.6%,transparent 63.8%),linear-gradient(0deg,transparent 74%,rgba(16,185,129,.14) 74.2%,transparent 74.5%)}
+#workspace .bc-ai-panel .bc-ai-backboard{top:20px;right:6%;width:42px;height:34px;border:2px solid #0ea5e9;border-radius:3px;background:rgba(14,165,233,.04);box-shadow:none}
+#workspace .bc-ai-panel .bc-ai-hoop{top:52px;right:5.7%;width:48px;height:10px;border:2px solid #f59e0b;border-top-width:2px;box-shadow:none}
+#workspace .bc-ai-panel .bc-ai-net{left:5px;right:5px;top:5px;height:38px;border-color:rgba(193,219,230,.45);background:repeating-linear-gradient(70deg,transparent 0 8px,rgba(193,219,230,.4) 8px 9px,transparent 9px 16px)}
+#workspace .bc-ai-panel .bc-ai-instructions{left:20px;top:50%;transform:translateY(-50%);gap:7px;max-width:60%}
+#workspace .bc-ai-panel .bc-ai-instructions:before{content:'YOUR NEXT SHOT STARTS HERE';color:#56dabb;font-size:7px;font-weight:700;letter-spacing:.07em}
+#workspace .bc-ai-panel .bc-ai-instructions strong{color:#f0f5f8;font-size:25px;letter-spacing:-.6px}
+#workspace .bc-ai-panel .bc-ai-instructions span{color:#a9bac6;font-size:10px}
+#workspace .bc-ai-panel .bc-ai-instructions small{display:inline-flex;width:max-content;max-width:100%;padding:5px 12px;border:1px solid #2b414b;border-radius:20px;background:#172630;color:#91a5b3;font-size:8px}
+#workspace .bc-ai-panel .bc-ai-ball{right:30%;bottom:34px;font-size:32px}
+#workspace .bc-ai-panel .bc-ai-selected{left:20px;bottom:9px;padding:5px 8px;border-radius:6px;font-size:9px}
+#workspace .bc-ai-panel .bc-ai-controls{margin:9px 0 8px}
+#workspace .bc-ai-panel .bc-ai-controls button{min-width:108px;min-height:34px;padding:8px 18px;border:1px solid rgba(66,227,186,.75);border-radius:7px;background:linear-gradient(100deg,#10b981,#0ea5e9);color:#052b25;font-size:10px;font-weight:700}
+#workspace .bc-ai-panel #bc-ai-notice{margin:0;color:#8fa2b0;font-size:9px;line-height:1.5}
+#workspace .bc-ai-panel .bc-ai-gallery-heading{margin-top:16px}
+#workspace .bc-ai-panel .bc-ai-gallery-heading h3{color:#e8f0f5;font-size:14px}
+#workspace .bc-ai-panel .bc-ai-gallery-heading button{padding:7px 10px;border:1px solid #293947;border-radius:6px;background:#17212d;color:#c7d4de;font-size:9px}
+#workspace .bc-ai-panel .bc-ai-gallery{grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:0;align-items:start}
+#workspace .bc-ai-panel .bc-ai-photo-card{border:1px solid rgba(48,66,79,.8);border-radius:9px;background:rgba(19,27,38,.94);box-shadow:0 5px 16px rgba(0,0,0,.12)}
+#workspace .bc-ai-panel .bc-ai-photo-card img{height:82px}
+#workspace .bc-ai-panel .bc-ai-photo-card span{padding:7px 8px;font-size:8px}
+#workspace .bc-ai-panel .bc-ai-comments{padding:7px;border-top:1px solid #263746}
+#workspace .bc-ai-panel .bc-ai-comments-heading{margin-bottom:6px}
+#workspace .bc-ai-panel .bc-ai-comments-heading strong{font-size:8px;color:#70dfbd}
+#workspace .bc-ai-panel .bc-ai-comments-heading span{font-size:7px}
+#workspace .bc-ai-panel .bc-ai-comments-list{max-height:62px;gap:4px}
+#workspace .bc-ai-panel .bc-ai-no-comments{font-size:7px}
+#workspace .bc-ai-panel .bc-ai-comment-form{gap:5px;margin-top:6px}
+#workspace .bc-ai-panel .bc-ai-comment-form textarea{min-height:32px;padding:6px;border-radius:5px;font-size:8px}
+#workspace .bc-ai-panel .bc-ai-comment-form button{min-height:24px;padding:4px 7px!important;border-radius:5px;font-size:8px}
+#workspace .bc-ai-panel .bc-ai-photo-actions{gap:5px;padding:0 7px 7px}
+#workspace .bc-ai-panel .bc-ai-photo-actions button{min-height:24px;padding:4px 6px!important;border-radius:5px;font-size:8px}
+@media(max-width:1000px){#workspace .bc-ai-panel .bc-ai-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){#workspace .bc-ai-panel .bc-ai-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}#workspace .bc-ai-panel .panel-heading h2{font-size:19px}#workspace .bc-ai-panel .bc-ai-court{min-height:158px;height:158px}#workspace .bc-ai-panel .bc-ai-instructions{left:14px;max-width:68%}#workspace .bc-ai-panel .bc-ai-instructions strong{font-size:20px}#workspace .bc-ai-panel .bc-ai-backboard{right:18px}#workspace .bc-ai-panel .bc-ai-hoop{right:20px}#workspace .bc-ai-panel .bc-ai-ball{right:24%;bottom:25px;font-size:28px}}
+
+
+/* BC AI court: side-facing hoop and centered shooting ball */
+#workspace .bc-ai-panel .bc-ai-backboard{
+  right:6.4%;
+  transform:perspective(90px) rotateY(-12deg);
+  transform-origin:center;
+}
+#workspace .bc-ai-panel .bc-ai-hoop{
+  right:5.7%;
+  width:48px;
+  height:12px;
+  border-radius:50%;
+  transform:perspective(80px) rotateY(68deg) rotateZ(-5deg);
+  transform-origin:center;
+  box-shadow:0 0 8px rgba(245,158,11,.22);
+}
+#workspace .bc-ai-panel .bc-ai-net{
+  left:10px;
+  right:10px;
+  top:6px;
+  height:38px;
+  transform:skewX(-8deg) scaleX(.78);
+  transform-origin:top center;
+}
+#workspace .bc-ai-panel .bc-ai-ball{
+  left:27%;
+  right:auto;
+  top:50%;
+  bottom:auto;
+  transform:translate(-50%,-50%);
+  font-size:32px;
+}
+#workspace .bc-ai-panel .bc-ai-ball.is-grabbed{
+  transform:translate(-50%,-50%) scale(1.12);
+}
+@media(max-width:640px){
+  #workspace .bc-ai-panel .bc-ai-backboard{right:18px}
+  #workspace .bc-ai-panel .bc-ai-hoop{right:20px}
+  #workspace .bc-ai-panel .bc-ai-ball{
+    left:27%;
+    right:auto;
+    top:50%;
+    bottom:auto;
+    font-size:28px;
+  }
+  #workspace .bc-ai-panel .bc-ai-ball.is-grabbed{transform:translate(-50%,-50%) scale(1.12)}
+}
+
+/* Keep pointer-drag coordinates aligned with the ball's top-left position. */
+#workspace .bc-ai-panel .bc-ai-ball.is-grabbed{transform:none}
+
+
+
+/* BC AI court alignment refinement — clear left-to-right shooting lane */
+#workspace .bc-ai-panel .bc-ai-court{
+  height:220px;
+  min-height:220px;
+  border-radius:12px;
+}
+#workspace .bc-ai-panel .bc-ai-court-lines{
+  opacity:.42;
+  background:
+    linear-gradient(90deg,transparent 63.5%,rgba(16,185,129,.16) 63.6%,transparent 63.8%),
+    linear-gradient(0deg,transparent 74%,rgba(16,185,129,.14) 74.2%,transparent 74.5%);
+}
+#workspace .bc-ai-panel .bc-ai-instructions{
+  left:28px;
+  top:50%;
+  max-width:27%;
+  gap:9px;
+}
+#workspace .bc-ai-panel .bc-ai-instructions strong{
+  font-size:clamp(21px,2.2vw,27px);
+  line-height:1.12;
+}
+#workspace .bc-ai-panel .bc-ai-instructions span{font-size:11px}
+#workspace .bc-ai-panel .bc-ai-instructions small{
+  font-size:9px;
+  padding:6px 10px;
+}
+#workspace .bc-ai-panel .bc-ai-ball{
+  left:42%;
+  right:auto;
+  top:50%;
+  bottom:auto;
+  transform:translate(-50%,-50%);
+  font-size:38px;
+  line-height:1;
+}
+#workspace .bc-ai-panel .bc-ai-ball.is-grabbed{transform:none}
+#workspace .bc-ai-panel .bc-ai-backboard{
+  top:38px;
+  right:7%;
+  width:48px;
+  height:40px;
+  transform:perspective(110px) rotateY(-10deg);
+  transform-origin:center;
+}
+#workspace .bc-ai-panel .bc-ai-hoop{
+  top:75px;
+  right:6.5%;
+  width:56px;
+  height:18px;
+  border-width:2px;
+  border-radius:50%;
+  transform:perspective(110px) rotateY(70deg) rotateZ(-4deg);
+  transform-origin:center;
+  box-shadow:0 0 9px rgba(245,158,11,.2);
+}
+#workspace .bc-ai-panel .bc-ai-net{
+  left:16px;
+  right:auto;
+  top:8px;
+  width:20px;
+  height:42px;
+  border-left:1px solid rgba(193,219,230,.45);
+  border-right:1px solid rgba(193,219,230,.45);
+  background:repeating-linear-gradient(70deg,transparent 0 7px,rgba(193,219,230,.38) 7px 8px,transparent 8px 14px);
+}
+#workspace .bc-ai-panel .bc-ai-score-flash{
+  left:auto;
+  right:16%;
+  top:14px;
+  width:auto;
+  max-width:32%;
+  padding:7px 11px;
+  border:1px solid rgba(94,234,175,.22);
+  border-radius:20px;
+  background:rgba(5,24,27,.82);
+  font-size:clamp(9px,1vw,12px);
+  letter-spacing:.04em;
+  transform:translateY(-5px) scale(.96);
+}
+#workspace .bc-ai-panel .bc-ai-court.shot-made .bc-ai-score-flash{
+  transform:translateY(0) scale(1);
+}
+@media(max-width:760px){
+  #workspace .bc-ai-panel .bc-ai-court{height:205px;min-height:205px}
+  #workspace .bc-ai-panel .bc-ai-instructions{left:16px;max-width:34%}
+  #workspace .bc-ai-panel .bc-ai-instructions strong{font-size:19px}
+  #workspace .bc-ai-panel .bc-ai-instructions span{font-size:10px}
+  #workspace .bc-ai-panel .bc-ai-ball{left:43%;font-size:32px}
+  #workspace .bc-ai-panel .bc-ai-backboard{right:22px;top:34px}
+  #workspace .bc-ai-panel .bc-ai-hoop{right:18px;top:70px}
+  #workspace .bc-ai-panel .bc-ai-score-flash{right:12%;max-width:38%;top:10px}
+}
+@media(max-width:480px){
+  #workspace .bc-ai-panel .bc-ai-court{height:190px;min-height:190px}
+  #workspace .bc-ai-panel .bc-ai-instructions{max-width:42%;gap:7px}
+  #workspace .bc-ai-panel .bc-ai-instructions strong{font-size:17px}
+  #workspace .bc-ai-panel .bc-ai-instructions small{font-size:7px;padding:5px 7px}
+  #workspace .bc-ai-panel .bc-ai-ball{left:49%;font-size:29px}
+  #workspace .bc-ai-panel .bc-ai-score-flash{right:8%;max-width:40%;font-size:8px;padding:5px 7px}
+}
+
+
+/* Final hoop correction: show the rim in a thin side-profile ellipse,
+   with the hanging net centered beneath it (not a front-facing circle). */
+#workspace .bc-ai-panel .bc-ai-hoop{
+  top:75px;
+  right:6.5%;
+  width:48px;
+  height:8px;
+  border:2px solid #f59e0b;
+  border-radius:50%;
+  transform:perspective(120px) rotateY(38deg) rotateZ(-3deg);
+  transform-origin:center;
+  box-shadow:0 0 8px rgba(245,158,11,.22);
+}
+#workspace .bc-ai-panel .bc-ai-net{
+  left:50%;
+  right:auto;
+  top:6px;
+  width:14px;
+  height:38px;
+  transform:translateX(-50%) skewX(-8deg);
+  border-left:1px solid rgba(193,219,230,.48);
+  border-right:1px solid rgba(193,219,230,.48);
+  background:repeating-linear-gradient(70deg,transparent 0 6px,rgba(193,219,230,.4) 6px 7px,transparent 7px 13px);
+  clip-path:polygon(0 0,100% 0,72% 100%,28% 100%);
+}
+@media(max-width:760px){
+  #workspace .bc-ai-panel .bc-ai-hoop{right:18px;top:70px}
+}
+@media(max-width:480px){
+  #workspace .bc-ai-panel .bc-ai-hoop{right:18px;top:70px;width:42px;height:7px}
+}
+
+
+/* Match the supplied BC AI reference: visible 3D rim opening,
+   narrow upright glass backboard, and a tapered hanging net. */
+#workspace .bc-ai-panel .bc-ai-backboard{
+  top:28px;
+  right:12.8%;
+  width:24px;
+  height:128px;
+  border:0;
+  border-left:3px solid rgba(61,205,255,.95);
+  border-right:3px solid rgba(130,224,255,.65);
+  border-radius:2px;
+  background:linear-gradient(90deg,rgba(25,123,170,.28),rgba(109,213,255,.13) 48%,rgba(8,35,54,.78));
+  box-shadow:0 0 10px rgba(28,178,255,.3),inset 3px 0 4px rgba(102,216,255,.2);
+  transform:perspective(180px) rotateY(-12deg) skewY(2deg);
+  transform-origin:center;
+}
+#workspace .bc-ai-panel .bc-ai-backboard::before{
+  content:"";
+  position:absolute;
+  top:-7px;
+  left:-3px;
+  width:100%;
+  height:7px;
+  background:linear-gradient(90deg,#64d7ff,#173e56);
+  transform:skewY(32deg);
+  transform-origin:left bottom;
+}
+#workspace .bc-ai-panel .bc-ai-backboard::after{
+  content:"";
+  position:absolute;
+  top:5px;
+  right:-7px;
+  width:7px;
+  height:calc(100% - 10px);
+  background:linear-gradient(180deg,rgba(134,225,255,.75),rgba(10,48,70,.9));
+  transform:skewY(25deg);
+}
+#workspace .bc-ai-panel .bc-ai-hoop{
+  top:105px;
+  right:13.6%;
+  width:126px;
+  height:30px;
+  box-sizing:border-box;
+  overflow:visible;
+  border:4px solid #f7a52e;
+  border-top-color:#ffd36a;
+  border-bottom-color:#b96816;
+  border-radius:50%;
+  background:linear-gradient(180deg,rgba(255,190,64,.14),rgba(5,20,29,.18));
+  transform:perspective(280px) rotateY(-13deg) rotateX(8deg);
+  transform-origin:center;
+  box-shadow:0 0 9px rgba(255,165,42,.25),inset 0 2px 3px rgba(255,222,130,.25);
+  z-index:5;
+}
+#workspace .bc-ai-panel .bc-ai-hoop::before{
+  content:"";
+  position:absolute;
+  inset:3px 7px 5px;
+  border:1px solid rgba(255,205,102,.55);
+  border-radius:50%;
+  pointer-events:none;
+}
+#workspace .bc-ai-panel .bc-ai-net{
+  left:50%;
+  right:auto;
+  top:18px;
+  width:88px;
+  height:88px;
+  border:0;
+  border-left:1px solid rgba(224,239,246,.78);
+  border-right:1px solid rgba(224,239,246,.78);
+  transform:translateX(-50%) perspective(140px) rotateX(-5deg);
+  transform-origin:top center;
+  background:
+    repeating-linear-gradient(72deg,transparent 0 10px,rgba(225,239,246,.72) 10px 11px,transparent 11px 21px),
+    repeating-linear-gradient(108deg,transparent 0 10px,rgba(225,239,246,.58) 10px 11px,transparent 11px 21px);
+  clip-path:polygon(0 0,100% 0,72% 100%,28% 100%);
+  filter:drop-shadow(0 1px 2px rgba(190,225,242,.18));
+  z-index:0;
+}
+@media(max-width:760px){
+  #workspace .bc-ai-panel .bc-ai-backboard{right:10%;top:25px;height:108px;width:20px}
+  #workspace .bc-ai-panel .bc-ai-hoop{right:10.5%;top:92px;width:104px;height:26px}
+  #workspace .bc-ai-panel .bc-ai-net{width:74px;height:76px;top:15px}
+}
+@media(max-width:480px){
+  #workspace .bc-ai-panel .bc-ai-backboard{right:7%;top:24px;height:94px;width:18px}
+  #workspace .bc-ai-panel .bc-ai-hoop{right:7.5%;top:82px;width:88px;height:23px}
+  #workspace .bc-ai-panel .bc-ai-net{width:64px;height:66px;top:13px}
+}
+
+
+/* Slightly reduce the reference hoop while keeping its proportions and alignment. */
+#workspace .bc-ai-panel .bc-ai-hoop{
+  width:112px;
+  height:27px;
+  border-width:3px;
+}
+#workspace .bc-ai-panel .bc-ai-hoop::before{
+  inset:3px 6px 4px;
+}
+#workspace .bc-ai-panel .bc-ai-net{
+  width:78px;
+  height:80px;
+}
+@media(max-width:760px){
+  #workspace .bc-ai-panel .bc-ai-hoop{width:94px;height:24px}
+  #workspace .bc-ai-panel .bc-ai-net{width:66px;height:68px}
+}
+@media(max-width:480px){
+  #workspace .bc-ai-panel .bc-ai-hoop{width:80px;height:21px}
+  #workspace .bc-ai-panel .bc-ai-net{width:58px;height:60px}
+}
+
+
+/* Corrective sizing: the previous 112px rim was still too large.
+   Reduce the visible rim substantially while keeping it centered over the net. */
+#workspace .bc-ai-panel .bc-ai-hoop{
+  width:78px;
+  height:19px;
+  border-width:2px;
+}
+#workspace .bc-ai-panel .bc-ai-hoop::before{
+  inset:2px 4px 3px;
+}
+#workspace .bc-ai-panel .bc-ai-net{
+  width:58px;
+  height:62px;
+}
+@media(max-width:760px){
+  #workspace .bc-ai-panel .bc-ai-hoop{width:68px;height:17px}
+  #workspace .bc-ai-panel .bc-ai-net{width:50px;height:54px}
+}
+@media(max-width:480px){
+  #workspace .bc-ai-panel .bc-ai-hoop{width:58px;height:15px}
+  #workspace .bc-ai-panel .bc-ai-net{width:44px;height:48px}
+}
+
+
+/* BC AI pull-to-aim guide and shot feedback */
+#workspace .bc-ai-panel .bc-ai-aim-guide{position:absolute;z-index:7;display:block;height:0;border-top:2px dashed #67e8f9;transform-origin:left center;pointer-events:none;filter:drop-shadow(0 0 4px rgba(103,232,249,.8))}
+#workspace .bc-ai-panel .bc-ai-aim-guide:after{content:"";position:absolute;right:-1px;top:-5px;border-top:4px solid transparent;border-bottom:4px solid transparent;border-left:8px solid #67e8f9}
+#workspace .bc-ai-panel .bc-ai-aim-guide[hidden],#workspace .bc-ai-panel .bc-ai-power[hidden]{display:none}
+#workspace .bc-ai-panel .bc-ai-power{position:absolute;z-index:8;padding:3px 7px;border:1px solid rgba(103,232,249,.45);border-radius:20px;background:rgba(7,22,32,.94);color:#a5f3fc;font-size:8px;font-weight:800;letter-spacing:.04em;white-space:nowrap;pointer-events:none;transform:translateX(-50%)}
+#workspace .bc-ai-panel .bc-ai-court.shot-missed .bc-ai-score-flash{opacity:1;transform:translate(-50%,0) scale(1);color:#fbbf24}
+
+
+/* BC AI: show the complete ball-flight arc and its landing point. */
+#workspace .bc-ai-panel .bc-ai-flight-path{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:4;pointer-events:none;opacity:0;transition:opacity .18s ease}
+#workspace .bc-ai-panel .bc-ai-flight-path.is-visible{opacity:1}
+#workspace .bc-ai-panel .bc-ai-flight-path path{fill:none;stroke:#69f4c8;stroke-width:3.2;stroke-linecap:round;stroke-dasharray:.1 7;filter:drop-shadow(0 0 3px rgba(105,244,200,.95)) drop-shadow(0 0 8px rgba(105,244,200,.55));animation:bcAiFlightDash .55s linear infinite}
+#workspace .bc-ai-panel .bc-ai-court.shot-missed .bc-ai-flight-path path{stroke:#fbbf24;filter:drop-shadow(0 0 4px rgba(251,191,36,.8))}
+@keyframes bcAiFlightDash{to{stroke-dashoffset:-7}}
+
+
+/* BC AI flight-path reference match: taller court, low-left release, high dotted arc. */
+#workspace .bc-ai-panel .bc-ai-court{
+  height:420px!important;min-height:420px!important;overflow:hidden;
+}
+#workspace .bc-ai-panel .bc-ai-instructions{
+  left:32px;top:50%;max-width:43%;gap:9px;
+}
+#workspace .bc-ai-panel .bc-ai-ball{
+  left:27%;right:auto;top:auto;bottom:26px;transform:none;
+  font-size:50px;line-height:1;z-index:7;
+}
+#workspace .bc-ai-panel .bc-ai-flight-path{
+  position:absolute;inset:0;width:100%;height:100%;
+  z-index:6;display:block;overflow:visible;pointer-events:none;
+  opacity:0;transition:opacity .15s ease;
+}
+#workspace .bc-ai-panel .bc-ai-flight-path.is-visible{opacity:1}
+#workspace .bc-ai-panel .bc-ai-flight-path path{
+  fill:none;stroke:#69f4c8;stroke-width:3.5;stroke-linecap:round;
+  stroke-dasharray:0 9;filter:drop-shadow(0 0 3px rgba(105,244,200,.95)) drop-shadow(0 0 9px rgba(105,244,200,.7));
+  animation:bcAiFlightDash .55s linear infinite;
+}
+#workspace .bc-ai-panel .bc-ai-court.shot-missed .bc-ai-flight-path path{stroke:#fbbf24}
+@keyframes bcAiFlightDash{to{stroke-dashoffset:-9}}
+@media(max-width:760px){
+ #workspace .bc-ai-panel .bc-ai-court{height:330px!important;min-height:330px!important}
+ #workspace .bc-ai-panel .bc-ai-instructions{left:16px;max-width:48%}
+ #workspace .bc-ai-panel .bc-ai-ball{left:25%;bottom:22px;font-size:42px}
+}
+
+
+/* Match the supplied BC AI reference: full-width landscape court and always-on arc. */
+#workspace .bc-ai-panel .bc-ai-court{
+  height:min(42vw,430px)!important;min-height:360px!important;
+  aspect-ratio:2.38/1;overflow:hidden;
+}
+#workspace .bc-ai-panel .bc-ai-ball{
+  left:27%;right:auto;bottom:26px;
+  top:auto;font-size:48px!important;z-index:7;
+}
+#workspace .bc-ai-panel .bc-ai-instructions{
+  left:32px!important;top:50%!important;max-width:43%!important;
+}
+#workspace .bc-ai-panel .bc-ai-backboard{top:16%!important;right:6%!important}
+#workspace .bc-ai-panel .bc-ai-hoop{top:45%!important;right:6.5%!important}
+#workspace .bc-ai-panel .bc-ai-flight-path{
+  position:absolute;inset:0;width:100%;height:100%;display:block;
+  z-index:6;overflow:visible;pointer-events:none;opacity:0;transition:opacity .2s ease;
+}
+#workspace .bc-ai-panel .bc-ai-flight-path.is-visible{opacity:1}
+#workspace .bc-ai-panel .bc-ai-flight-path path{
+  fill:none;stroke:#69f4c8;stroke-width:3.4;stroke-linecap:round;
+  stroke-dasharray:.1 7;
+  filter:drop-shadow(0 0 3px rgba(105,244,200,.95)) drop-shadow(0 0 9px rgba(105,244,200,.7));
+  animation:bcAiFlightDash .55s linear infinite;
+}
+#workspace .bc-ai-panel .bc-ai-flight-path.is-preview path{stroke-width:3.2;stroke-dasharray:.1 7}
+@media(max-width:760px){
+ #workspace .bc-ai-panel .bc-ai-court{height:min(72vw,390px)!important;min-height:310px!important}
+ #workspace .bc-ai-panel .bc-ai-ball{left:25%;bottom:22px;font-size:40px!important}
+ #workspace .bc-ai-panel .bc-ai-instructions{left:16px!important;max-width:48%!important}
+ #workspace .bc-ai-panel .bc-ai-backboard{right:6%!important;top:17%!important}
+ #workspace .bc-ai-panel .bc-ai-hoop{right:6.5%!important;top:45%!important}
+}
+
+/* Workspace theme layered over the court geometry. */
+#workspace .bc-ai-panel {
+  color: var(--ink);
+}
+#workspace .bc-ai-panel .panel-heading h2 { color: var(--ink); }
+#workspace .bc-ai-panel .panel-heading h2::before,
+#workspace .bc-ai-panel .bc-ai-instructions::before { content: none; }
+#workspace .bc-ai-panel .bc-ai-court {
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: auto;
+  border: 1px solid #e9c8b2;
+  border-radius: var(--radius);
+  background: #f6e6d5;
+  box-shadow: none;
+  color: var(--ink);
+}
+#workspace .bc-ai-panel .bc-ai-court::before,
+#workspace .bc-ai-panel .bc-ai-court::after {
+  background: none;
+  box-shadow: none;
+}
+#workspace .bc-ai-panel .bc-ai-court-lines { opacity: .4; }
+#workspace .bc-ai-panel .bc-ai-instructions :is(strong, span, small) { color: #653819; text-shadow: none; }
+#workspace .bc-ai-panel .bc-ai-instructions small { background: #fff8ef; border-color: #e9c8b2; font-size: .73rem; }
+#workspace .bc-ai-panel .bc-ai-court.is-dragging { border-color: var(--accent); }
+#workspace .bc-ai-panel .bc-ai-controls button {
+  min-height: 40px;
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  font-size: .85rem;
+}
+#workspace .bc-ai-panel .bc-ai-photo-card {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+#workspace .bc-ai-panel .bc-ai-comments,
+#workspace .bc-ai-panel .bc-ai-comment { border-color: var(--line); }
+#workspace .bc-ai-panel :is(.bc-ai-comment, .bc-ai-comment-form textarea) {
+  background: #f8f8fb;
+  color: var(--ink);
+}
+#workspace .bc-ai-panel .bc-ai-comments strong,
+#workspace .bc-ai-panel .bc-ai-comment p { color: var(--ink); }
+#workspace .bc-ai-panel :is(.bc-ai-no-comments, .bc-ai-comment time, .bc-ai-comments-heading span) { color: var(--muted); }
+#workspace .bc-ai-panel .bc-ai-photo-actions button,
+#workspace .bc-ai-panel .bc-ai-comment-form button {
+  min-height: 36px;
+  font-size: .78rem;
+}
+#workspace .bc-ai-panel .bc-ai-delete-button { color: #8b2548; background: var(--rose); }
+#workspace .bc-ai-panel .bc-ai-selected { color: var(--ink); background: #fff7ed; border-color: #e6c1a5; }
+#workspace .bc-ai-panel .bc-ai-flight-path path { stroke: #6944b8; filter: none; animation: none; }
+#workspace .bc-ai-panel .bc-ai-flight-path.is-off-target path { stroke: #954726; }
+#workspace .bc-ai-panel .bc-ai-aim-guide { display: none; }

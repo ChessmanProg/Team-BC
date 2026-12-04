@@ -3,36 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#040b21">
+  <meta name="theme-color" content="#f7f7fa">
   <title>Team BC — Workspace</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=quantum-bc">
-  <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./dashboard.css?v=bc-ai-reference-preview-20261113">
-  <link rel="stylesheet" href="./figma-signin.css">
-
-  <link rel="stylesheet" href="./aurora-motion.css?v=1">
-  <link rel="stylesheet" href="./aurora-nexus.css?v=8">
-  <link rel="stylesheet" href="./bc-nexus-assistant.css?v=6">
-  <link rel="stylesheet" href="./minimal-workspace.css?v=1">
-  <link rel="stylesheet" href="./bc-personal-space.css?v=2">
+  <link rel="stylesheet" href="./styles.css?v=minimal-1">
+  <link rel="stylesheet" href="./dashboard.css?v=minimal-1">
+  <link rel="stylesheet" href="./photo-court.css?v=minimal-1">
+  <link rel="stylesheet" href="./bc-personal-space.css?v=minimal-1">
 </head>
 <body>
-  <video class="ocean-video" aria-hidden="true" autoplay muted loop playsinline poster="./ocean-background.png"><source src="./ocean-background.mp4" type="video/mp4"></video>
-  <div class="ocean" aria-hidden="true"><i></i><i></i><i></i><span></span></div>
-  <header class="brand"><div class="brand-mark">BC</div><div><strong>TEAM BC</strong><small>Team workspace</small></div></header>
-  <main>
+  <header class="brand">
+    <span class="brand-mark" aria-hidden="true">BC</span>
+    <div><strong>Team BC</strong><small>Workspace</small></div>
+  </header>
+  <main class="auth-layout">
     <section class="hero">
-      <p class="eyebrow">WELCOME BACK</p>
-      <h1>Small Steps.<br><span>Big Results.</span></h1>
-      <p class="intro">Your team's workspace for smarter calculations, clear progress, and stronger results.</p>
-      <ul class="features">
-        <li><b>✦</b><span><strong>Smart calculations</strong><small>Work with clarity and confidence</small></span></li>
-        <li><b>↗</b><span><strong>Track progress</strong><small>Keep important records in view</small></span></li>
-        <li><b>◎</b><span><strong>Team focused</strong><small>Keep each team's workspace separate</small></span></li>
-      </ul>
+      <h1>Your team workspace</h1>
+      <p class="intro">Coaching, team records, and everyday tools are all in your Team BC workspace.</p>
     </section>
-    <section class="glass login" id="login-panel">
-      <p class="kicker">TEAM BC WORKSPACE</p>
+    <section class="login" id="login-panel">
       <h2>Sign in</h2>
       <p class="muted">Use your approved account to continue.</p>
       <form id="login-form">
@@ -43,49 +32,46 @@
         <label for="password">Password</label>
         <div class="password-wrap"><input id="password" type="password" placeholder="Enter your password" autocomplete="current-password" required><button type="button" id="toggle-password" class="eye" aria-label="Show password">◉</button></div>
         <div class="form-row"><label class="remember"><input type="checkbox" id="remember"> Remember me</label><button type="button" class="text-button" id="forgot">Forgot password?</button></div>
-        <button class="primary" type="submit">Sign in <span>→</span></button>
-        <p class="notice" id="login-notice" role="status">Sign in with your approved Team BC account. Access is limited to accounts with team membership.</p>
-        <div class="form-row auth-switch"><span class="muted">New to Team BC?</span><button type="button" class="text-button" id="show-signup" onclick="document.getElementById('signup-email').value=document.getElementById('email').value.trim();document.getElementById('login-panel').classList.add('hidden');document.getElementById('recovery-panel').classList.add('hidden');document.getElementById('signup-panel').classList.remove('hidden');">Create account</button></div>
+        <button class="primary" type="submit">Sign in</button>
+        <p class="notice" id="login-notice" role="status"></p>
+        <div class="form-row auth-switch"><span class="muted">New to Team BC?</span><button type="button" class="text-button" id="show-signup">Create account</button></div>
       </form>
     </section>
-    <section class="glass login hidden" id="signup-panel">
-      <p class="kicker">TEAM BC WORKSPACE</p><h2>Create account</h2>
+    <section class="login hidden" id="signup-panel">
+      <h2>Create account</h2>
       <p class="muted">Create your account, choose your team, then wait for that team’s admin to approve your request.</p>
       <form id="signup-form">
         <label for="signup-email">Email address</label><input id="signup-email" type="email" autocomplete="email" required>
         <label for="signup-password">Create password</label><input id="signup-password" type="password" minlength="8" autocomplete="new-password" required>
-        <button class="primary" type="submit">Create account <span>→</span></button>
+        <button class="primary" type="submit">Create account</button>
         <p class="notice" id="signup-notice" role="status"></p>
         <div class="form-row"><button type="button" class="text-button" id="show-login">Back to sign in</button></div>
       </form>
     </section>
-    <section class="glass login hidden" id="recovery-panel">
-      <p class="kicker">ACCOUNT HELP</p><h2>Reset password</h2>
+    <section class="login hidden" id="recovery-panel">
+      <h2>Reset password</h2>
       <p class="muted">We'll email you a secure password-reset link.</p>
       <form id="recovery-form">
         <label for="recovery-email">Email address</label><input id="recovery-email" type="email" autocomplete="email" required>
-        <button class="primary" type="submit">Send reset link <span>→</span></button>
+        <button class="primary" type="submit">Send reset link</button>
         <p class="notice" id="recovery-notice" role="status"></p>
         <div class="form-row"><button type="button" class="text-button" id="recovery-back">Back to sign in</button></div>
       </form>
     </section>
   </main>
-  <footer>TEAM BC · Built for clear records and better teamwork</footer>
-
   <section id="team-selection" class="team-selection hidden" aria-live="polite"></section>
 
   <section class="app-shell hidden" id="workspace">
     <aside class="sidebar">
-      <div class="side-brand"><div class="brand-mark">BC</div><strong id="team-brand">TEAM CHENN</strong></div>
-      <p class="side-label">WORKSPACE</p>
-      <nav id="nav">
+      <div class="side-brand"><span class="brand-mark" aria-hidden="true">BC</span><strong id="team-brand">Team Chenn</strong></div>
+      <nav id="nav" aria-label="Workspace sections">
         <button class="nav-item active" data-page="overview">⌂ <span>Overview</span></button>
         <button class="nav-item" data-page="agents">◈ <span>Agents</span></button>
         <button class="nav-item" data-page="coaching">▤ <span>Coaching</span></button>
         <button class="nav-item" data-page="ic-logs">◎ <span>IC Logs</span></button>
         <button class="nav-item" data-page="quick-links">↗ <span>Quick Links</span></button>
-        <button class="nav-item" data-page="bc-ai">🏀 <span>BC AI</span></button>
-        <button class="nav-item" data-page="bc-ai-comment-template">✎ <span>BC AI COMMENT TEMPLATE</span></button>
+        <button class="nav-item" data-page="bc-ai">🏀 <span>Photo Court</span></button>
+        <button class="nav-item" data-page="bc-ai-comment-template">✎ <span>Comment Templates</span></button>
         <button class="nav-item" data-page="work-requests">▦ <span>Work Requests</span></button>
         <button class="nav-item hidden" id="team-requests-nav" data-page="team-requests">✉ <span>Team requests</span></button>
       </nav>
@@ -93,7 +79,7 @@
     </aside>
     <div class="workspace-main">
       <div class="topbar"><span class="muted">Team BC / <b id="crumb">Overview</b></span><div class="nexus-tools" id="nexus-tools"><button type="button" id="bc-motion-toggle" aria-pressed="true" aria-label="Toggle ambient motion"><span class="bc-motion-dot" aria-hidden="true"></span><span class="bc-motion-text">Motion on</span></button></div><span class="preview-pill" id="workspace-role">member</span></div>
-      <div class="page-head"><div><p class="eyebrow">TEAM WORKSPACE</p><h1 id="page-title">Team dashboard</h1><p class="muted" id="page-subtitle">A clear view of the work happening across your team.</p></div>
+      <div class="page-head"><div><h1 id="page-title">Team dashboard</h1><p class="muted" id="page-subtitle">A clear view of the work happening across your team.</p></div>
         <div class="workspace-account"><span id="workspace-user"></span><button type="button" class="small-button" id="change-password-toggle">Change password</button><select id="team-switch" class="hidden" aria-hidden="true" tabindex="-1"></select></div>
       </div>
       <div id="password-change-host"></div>
@@ -102,10 +88,10 @@
     </div>
   </section>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=bc-ai-trajectory-fix-20261118"></script>
-  <script src="./aurora-motion.js?v=2"></script>
-  <script src="./aurora-nexus.js?v=5"></script>
-  <script src="./bc-nexus-assistant.js?v=7"></script>
-  <script src="./bc-personal-space.js?v=3"></script>
+  <script src="./app.js?v=minimal-1"></script>
+  <script src="./aurora-motion.js?v=minimal-1"></script>
+  <script src="./aurora-nexus.js?v=minimal-1"></script>
+  <script src="./bc-shift-tools.js?v=1"></script>
+  <script src="./bc-personal-space.js?v=minimal-1"></script>
 </body>
 </html>

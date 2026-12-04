@@ -4,7 +4,6 @@ const loginNotice = $("#login-notice");
 const workspace = $("#workspace");
 const loginPanel = $("#login-panel");
 const main = document.querySelector("main");
-const footer = document.querySelector("footer");
 const teamSelection = $("#team-selection");
 const panels = [loginPanel, $("#signup-panel"), $("#recovery-panel")];
 const SUPABASE_URL = "https://asqyegtenygvgwwtazac.supabase.co";
@@ -37,17 +36,6 @@ const CHENN_AGENTS = [
   "Enrique Banzal Calvez"
 ];
 
-function setBackgroundVideo(fileName) {
-  const video = document.querySelector(".ocean-video");
-  const source = video?.querySelector("source");
-  if (!video || !source) return;
-  const nextSource = "./" + fileName;
-  if (source.getAttribute("src") === nextSource) return;
-  source.setAttribute("src", nextSource);
-  video.load();
-  const playAttempt = video.play();
-  if (playAttempt?.catch) playAttempt.catch(() => {});
-}
 function showPanel(panel) { panels.forEach((item) => item.classList.toggle("hidden", item !== panel)); }
 function message(element, text) { if (element) element.textContent = text; }
 function friendlyError(error) {
@@ -105,7 +93,7 @@ async function showTeamRequestChoice(user) {
   sessionStorage.removeItem("teamBcSelectedTeam");
   workspace.classList.add("hidden"); workspace.style.display = "none";
   teamSelection.classList.remove("hidden");
-  main.classList.add("hidden"); document.querySelector(".brand").classList.add("hidden"); footer.classList.add("hidden");
+  main.classList.add("hidden"); document.querySelector(".brand").classList.add("hidden");
   const { data: request, error } = await supabaseClient.from("team_join_requests").select("team_key,status,created_at").eq("user_id", user.id).maybeSingle();
   if (error) throw error;
   if (request) {
@@ -145,7 +133,6 @@ function showTeamSelection() {
   $("#selection-signout").addEventListener("click", signOut);
   main.classList.add("hidden");
   document.querySelector(".brand").classList.add("hidden");
-  footer.classList.add("hidden");
 }
 function enterTeam(teamKey, requestedPage = "overview") {
   if (!activeTeams.some((team) => team.team_key === teamKey) || !activeMemberships.some((membership) => membership.team_key === teamKey)) {
@@ -165,7 +152,6 @@ function enterTeam(teamKey, requestedPage = "overview") {
   teamSelection.classList.add("hidden");
   main.classList.add("hidden");
   document.querySelector(".brand").classList.add("hidden");
-  footer.classList.add("hidden");
   workspace.classList.remove("hidden");
   workspace.style.display = "grid";
   const savedPage = pageInfo[requestedPage] ? requestedPage : "overview";
@@ -178,8 +164,7 @@ async function signOut() {
   activeUser = null; activeMemberships = []; activeTeams = []; activeTeamKey = null;
   teamSelection.classList.add("hidden");
   workspace.classList.add("hidden"); workspace.style.display = "";
-  main.classList.remove("hidden"); document.querySelector(".brand").classList.remove("hidden"); footer.classList.remove("hidden");
-  setBackgroundVideo("ocean-background.mp4");
+  main.classList.remove("hidden"); document.querySelector(".brand").classList.remove("hidden");
 }
 async function openAuthenticatedWorkspace(user, memberships, teams) {
   activeUser = user; activeMemberships = memberships; activeTeams = teams;
@@ -329,8 +314,8 @@ const pageInfo = {
   coaching: ["Coaching", "Create and manage coaching sessions and meeting links."],
   "ic-logs": ["IC Logs", "Record and review incidents and interactions."],
   "quick-links": ["Quick Links", "Save useful team links in one place."],
-  "bc-ai": ["BC AI", "Shoot your photo into the hoop to upload it."],
-  "bc-ai-comment-template": ["BC AI COMMENT TEMPLATE", "Create, organize, and copy your team comment templates."],
+  "bc-ai": ["Photo Court", "Shoot your photo into the hoop to upload it."],
+  "bc-ai-comment-template": ["Comment Templates", "Create, organize, and copy your team comment templates."],
   "team-requests": ["Team requests", "Review requests to join this team."],
   "work-requests": ["Work Requests", "Track team requests from intake through completion."]
 };
@@ -417,9 +402,9 @@ async function renderOverview(content) {
   const statCards = labels.map((label, index) => ({label, value: counts[index]}));
   content.innerHTML =
     '<section class="bc-overview">' +
-      '<div class="bc-overview-heading"><div><p class="bc-overview-kicker">WORKSPACE OVERVIEW</p><h2>Welcome back</h2><p class="bc-overview-subtitle">Your workspace at a glance. Keep every team moving forward.</p></div><span class="bc-live-status"><i></i> Workspace live</span></div>' +
+      '<div class="bc-overview-heading"><div><h2>Welcome back</h2><p class="bc-overview-subtitle">Open the tools you use throughout your shift.</p></div></div>' +
       '<div class="bc-overview-kpis">' + statCards.map((item, index) =>
-        '<article class="bc-overview-kpi"><div class="bc-kpi-top"><span>' + escapeHtml(item.label) + '</span><span class="bc-kpi-icon">' + ["◈","▤","◎","↗"][index] + '</span></div><strong>' + escapeHtml(item.value) + '</strong><small>Saved in this team workspace</small></article>'
+        '<article class="bc-overview-kpi"><div class="bc-kpi-top"><span>' + escapeHtml(item.label) + '</span><span class="bc-kpi-icon" aria-hidden="true">' + ["◈","▤","◎","↗"][index] + '</span></div><strong>' + escapeHtml(item.value) + '</strong></article>'
       ).join("") + '</div>' +
       '<div class="bc-overview-lower"><section class="bc-overview-panel bc-overview-activity"><div class="bc-overview-panel-head"><div><h3>Workspace activity</h3><p>Current team records and updates</p></div><span class="bc-panel-dot">● Live</span></div><div class="bc-overview-empty"><span class="bc-empty-mark">✦</span><strong>Your team workspace is ready</strong><p>As your team adds records, your activity and performance will appear here.</p></div><div class="bc-overview-metric-row"><span>Team data</span><strong>Up to date</strong></div></section>' +
       '<section class="bc-overview-panel bc-overview-quote"><div class="bc-overview-panel-head"><div><h3>Quote of the day</h3><p>A little motivation for your shift</p></div><span class="bc-quote-spark">✦</span></div><blockquote>“' + escapeHtml(quote.text) + '”</blockquote><p class="bc-quote-author">— ' + escapeHtml(quote.author) + '</p><div class="bc-quote-foot">Better today than yesterday. That’s progress.</div></section></div>' +
@@ -833,7 +818,7 @@ async function deleteRecord(page, id) {
   } catch (error) { message($("#record-notice"), friendlyError(error)); }
 }
 async function renderBCAIPage(content) {
-  content.innerHTML = '<section class="content-panel bc-ai-panel"><div class="panel-heading"><div><h2>🏀 BC AI Photo Court</h2><p class="muted">Choose a photo, pull the ball back, then release to shoot toward the hoop.</p></div></div>' +
+  content.innerHTML = '<section class="content-panel bc-ai-panel"><div class="panel-heading"><div><h2>Upload a photo</h2><p class="muted">Choose a photo, pull the ball back, then release to shoot toward the hoop.</p></div></div>' +
     '<input id="bc-ai-photo-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden><input id="bc-ai-replace-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>' +
     '<div class="bc-ai-court" id="bc-ai-court" tabindex="0" aria-label="Basketball court. Pull the ball back and release to shoot toward the hoop.">' +
       '<div class="bc-ai-court-lines" aria-hidden="true"></div><div class="bc-ai-backboard"></div><div class="bc-ai-hoop"><span class="bc-ai-net"></span></div>' +
@@ -1281,9 +1266,9 @@ async function renderWorkRequests(content) {
       '<article><span>New</span><strong>'+requests.filter(r=>r.status==="new").length+'</strong></article>'+
       '<article><span>In progress</span><strong>'+requests.filter(r=>r.status==="under_review").length+'</strong></article>'+
       '<article><span>Completed</span><strong>'+requests.filter(r=>r.status==="completed").length+'</strong></article>';
-    $("#work-request-columns").innerHTML=statuses.map((status,index)=>{
+    $("#work-request-columns").innerHTML=statuses.map((status)=>{
       const rows=filtered.filter((row)=>row.status===status.key);
-      return '<section class="bc-work-column"><header><div><span class="bc-work-column-index">0'+(index+1)+'</span><h3>'+status.label+'</h3></div><span class="bc-work-count">'+rows.length+'</span></header>'+
+      return '<section class="bc-work-column"><header><h3>'+status.label+'</h3><span class="bc-work-count">'+rows.length+'</span></header>'+
         (rows.length?rows.map((row)=>{
           const priorityClass="priority-"+row.priority;
           return '<article class="bc-work-card" data-request-id="'+row.id+'"><div class="bc-work-card-top"><span class="bc-work-priority '+priorityClass+'">'+escapeHtml(row.priority)+'</span><span class="bc-work-date">'+escapeHtml(new Date(row.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"}))+'</span></div>'+
@@ -1423,9 +1408,6 @@ async function renderPage(page) {
   currentPage = page;
   sessionStorage.setItem("teamBcSelectedTeam", activeTeamKey);
   sessionStorage.setItem("teamBcCurrentPage", pageInfo[page] ? page : "overview");
-  if (!workspace.classList.contains("hidden")) {
-    setBackgroundVideo(page === "overview" ? "overview-background.mp4" : ["agents", "coaching", "ic-logs", "quick-links", "bc-ai-comment-template"].includes(page) ? "ic-logs-background.mp4" : "ocean-background.mp4");
-  }
   const [title, subtitle] = pageInfo[page] || pageInfo.overview;
   $("#crumb").textContent = title; $("#crumb").dataset.page = page;
   $("#page-title").textContent = title; $("#page-subtitle").textContent = subtitle;
