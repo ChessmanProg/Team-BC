@@ -1185,6 +1185,7 @@ async function renderBCAIPage(content) {
   $("#bc-ai-refresh").addEventListener("click", loadBCAIGallery);
   await loadBCAIGallery();
 }
+const bcCommentCategoryFallback = new Map();
 const bcCommentPages = {
   "bc-ai-comment-template": { table: "team_bc_ai_comment_templates", heading: "BC AI Comment Templates", label: "template" },
   "bc-ai-comments": { table: "team_bc_ai_comments", heading: "BC AI Comments", label: "comment" },
@@ -1197,6 +1198,29 @@ async function renderBCAIComments(content, { table, heading, label }) {
   const entryLabel = label === "template" ? "comment template" : "comment";
   const titleLabel = label === "template" ? "Template title" : "Comment title";
   const categories = ["General", "Allowed Variation", "Misspelling", "Different Brand", "Walmart Brand", "PCB Unrelated"];
+  const preferenceKey = "teamBcCommentCategory:" + userId + ":" + teamKey + ":" + table + ":";
+
+  function readCategoryPreference(setting) {
+    const key = preferenceKey + setting;
+    try {
+      const value = bcCommentCategoryFallback.has(key)
+        ? bcCommentCategoryFallback.get(key)
+        : localStorage.getItem(key);
+      return categories.includes(value) ? value : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function saveCategoryPreference(setting, value) {
+    const key = preferenceKey + setting;
+    try {
+      localStorage.setItem(key, value);
+      bcCommentCategoryFallback.delete(key);
+    } catch {
+      bcCommentCategoryFallback.set(key, value);
+    }
+  }
 
   content.innerHTML = `
     <section class="content-panel bc-template-panel">
@@ -1223,6 +1247,7 @@ async function renderBCAIComments(content, { table, heading, label }) {
   let latestLoad = 0;
 
   for (const category of categories) categoryFilter.add(new Option(category, category));
+  categoryFilter.value = readCategoryPreference("filter");
 
   async function loadEntries() {
     const request = ++latestLoad;
@@ -1343,10 +1368,14 @@ async function renderBCAIComments(content, { table, heading, label }) {
       </form>`;
 
     const form = formHost.firstElementChild;
+    const categoryInput = form.elements.category;
     if (item) {
       form.elements.title.value = item.title;
-      form.elements.category.value = item.category || "General";
+      categoryInput.value = item.category || "General";
       form.elements.comment_text.value = item.comment_text;
+    } else {
+      categoryInput.value = readCategoryPreference("new") || categoryFilter.value || "General";
+      categoryInput.addEventListener("change", () => saveCategoryPreference("new", categoryInput.value));
     }
     form.querySelector("#cancel-comment-template").addEventListener("click", () => formHost.replaceChildren());
     form.addEventListener("submit", async (event) => {
@@ -1386,7 +1415,10 @@ async function renderBCAIComments(content, { table, heading, label }) {
 
   panel.querySelector("#add-comment-template").addEventListener("click", () => showForm());
   search.addEventListener("input", renderList);
-  categoryFilter.addEventListener("change", renderList);
+  categoryFilter.addEventListener("change", () => {
+    saveCategoryPreference("filter", categoryFilter.value);
+    renderList();
+  });
   await loadEntries();
 }
 async function renderTeamRequests(content) {
