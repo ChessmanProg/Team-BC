@@ -20,10 +20,8 @@ let editingRecordId = null;
 let recordsCache = [];
 
 const CHENN_AGENTS = [
-  "Raphael Santiago Reyes",
   "Maria Kristelle Cambronero De Leon",
   "Chito Canuto Quintela Delvo",
-  "John Anthony Reyes Villaflores",
   "Phoebe Albufuera Almacen",
   "Bryson Blando Lasam",
   "Harold Ferdie Pulgan Orbina",
@@ -33,8 +31,7 @@ const CHENN_AGENTS = [
   "Phoebe Regio Sarmiento",
   "Allia Cabuena Aguilar",
   "Romeo Jr. Villaviray Perez",
-  "Florame Trumata Caspe",
-  "Enrique Banzal Calvez"
+  "Florame Trumata Caspe"
 ];
 
 function showPanel(panel) { panels.forEach((item) => item.classList.toggle("hidden", item !== panel)); }
@@ -440,7 +437,8 @@ async function renderAgentsPage(content) {
 function fieldMarkup(field, row={}) {
   let value = row[field.key] ?? "";
   if (field.key === "agent_name" && activeTeamKey === "chenn") {
-    return '<label>' + escapeHtml(field.label) + '<select name="agent_name" required><option value="">Choose an agent</option>' + CHENN_AGENTS.map((name) => '<option value="' + escapeHtml(name) + '"' + (value === name ? " selected" : "") + '>' + escapeHtml(name) + '</option>').join("") + '</select></label>';
+    const names = value && !CHENN_AGENTS.includes(value) ? [value, ...CHENN_AGENTS] : CHENN_AGENTS;
+    return '<label>' + escapeHtml(field.label) + '<select name="agent_name" required><option value="">Choose an agent</option>' + names.map((name) => '<option value="' + escapeHtml(name) + '"' + (value === name ? " selected" : "") + '>' + escapeHtml(name) + '</option>').join("") + '</select></label>';
   }
   if (field.type === "datetime-local" && value) value = new Date(value).toISOString().slice(0,16);
   const required = field.required ? " required" : "";
