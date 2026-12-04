@@ -85,7 +85,7 @@
 .bc-agent-profile-head button, .bc-agent-invite, .bc-coaching-month button,
 .bc-coaching-toolbar button, .bc-coaching-session-actions :is(button, a),
 .bc-ic-detail-actions button, .bc-ic-export, .bc-ic-add, .bc-ic-view,
-.bc-quicklinks-add, .bc-quicklinks-filters button, .bc-quicklink-card-actions :is(button, a),
+.bc-quicklinks-add, .bc-quicklinks-filters button,
 .bc-work-add, .bc-work-close, .bc-work-cancel, .bc-work-delete,
 .nexus-hero-actions button, .nexus-quote-action, .quantum-core,
 .quantum-close, .quantum-account-button, .infinity-chip {
@@ -111,7 +111,7 @@
 }
 :is(.bc-coaching-delete, #ic-delete-selected, .bc-work-delete) { color: #8b2548; }
 :is(.bc-agent-profile-head button, .bc-coaching-month button, .bc-coaching-session-actions button,
-.bc-ic-view, .bc-quicklinks-filters button, .bc-quicklink-card-actions button,
+.bc-ic-view, .bc-quicklinks-filters button,
 .bc-work-cancel, .quantum-core, .infinity-chip):hover { background: var(--accent-soft); color: var(--accent-strong); }
 :is(.bc-agent-invite, .bc-coaching-schedule-button, .bc-coaching-join, .bc-ic-export, .bc-ic-add,
 .bc-quicklinks-add, .bc-work-add, .nexus-hero-actions button:first-child):hover { background: var(--accent-strong); color: #fff; }
@@ -397,7 +397,7 @@
 
 /* IC logs, resources, templates, and work requests */
 .bc-ic-date-range, .bc-ic-detail-actions, .bc-quicklinks-filters, .bc-template-actions,
-.bc-quicklink-card-actions, .bc-work-card-controls, .bc-work-card-meta {
+.bc-work-card-controls, .bc-work-card-meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -427,13 +427,137 @@
 .bc-ic-detail-empty strong { display: block; color: var(--ink); }
 .bc-quicklinks-groups, .bc-work-columns { display: grid; gap: 12px; }
 .bc-quicklinks-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; }
-.bc-quicklinks-group-head span, .bc-quicklink-domain, .bc-quicklink-card p, .bc-work-date,
+.bc-quicklinks-group-head span, .bc-work-date,
 .bc-work-card-meta, .bc-work-description, .bc-work-due, .infinity-count { color: var(--muted); font-size: .8125rem; }
-.bc-quicklink-card, .bc-template-card, .bc-work-card { padding: 13px; }
-.bc-quicklink-card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
-.bc-quicklink-card h3, .bc-template-card h3, .bc-work-card h4 { font-size: 1rem; margin-top: 2px; }
-.bc-quicklink-card :is(h3, p), .bc-quicklink-domain { overflow-wrap: anywhere; }
-.bc-quicklink-external { margin-left: auto; }
+.bc-template-card, .bc-work-card { padding: 13px; }
+.bc-template-card h3, .bc-work-card h4 { font-size: 1rem; margin-top: 2px; }
+
+.bc-quicklink-card {
+  --link-tint: var(--accent-soft);
+  --link-accent: var(--accent-strong);
+  position: relative;
+}
+.bc-quicklinks-group[data-category="Tools"] .bc-quicklink-card {
+  --link-tint: var(--mint);
+  --link-accent: var(--mint-ink);
+}
+.bc-quicklinks-group[data-category="Portals"] .bc-quicklink-card {
+  --link-tint: var(--blue);
+  --link-accent: var(--blue-ink);
+}
+.bc-quicklink-open {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  min-height: 62px;
+  border-radius: inherit;
+  color: var(--ink);
+  text-decoration: none;
+}
+.bc-quicklink-open:hover h3 { color: var(--link-accent); text-decoration: underline; text-underline-offset: 3px; }
+.bc-quicklink-open:focus-visible,
+.bc-quicklink-menu summary:focus-visible,
+.bc-quicklink-menu-panel button:focus-visible {
+  outline: 2px solid var(--link-accent);
+  outline-offset: 2px;
+}
+.bc-quicklink-card .bc-quicklink-icon {
+  align-self: center;
+  margin-inline-start: 10px;
+  border-radius: 5px 8px 6px 6px;
+  background: var(--link-tint);
+  color: var(--link-accent);
+}
+.bc-quicklink-info {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 9px 11px;
+  overflow-wrap: anywhere;
+}
+.bc-quicklink-info h3 { margin: 0; font-size: 1rem; line-height: 1.2; }
+.bc-quicklink-domain, .bc-quicklink-description { margin: 0; color: var(--muted); font-size: .8125rem; }
+.bc-quicklink-description { line-height: 1.35; }
+.bc-quicklink-stub {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 37px;
+  padding-inline: 9px;
+  border-inline-start: 1px dashed var(--line);
+  color: var(--link-accent);
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+.bc-quicklink-manageable .bc-quicklink-stub { padding-inline-end: 42px; }
+.bc-quicklink-stub::before,
+.bc-quicklink-stub::after {
+  position: absolute;
+  inset-inline-start: -5px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--canvas);
+  content: "";
+  pointer-events: none;
+}
+.bc-quicklink-stub::before { top: -5px; }
+.bc-quicklink-stub::after { bottom: -5px; }
+
+.bc-quicklink-menu {
+  position: absolute;
+  inset-inline-end: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.bc-quicklink-menu[open] { z-index: 3; }
+.bc-quicklink-menu summary {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 1.15rem;
+  line-height: 1;
+  list-style: none;
+  cursor: pointer;
+}
+.bc-quicklink-menu summary::-webkit-details-marker { display: none; }
+.bc-quicklink-menu summary:hover,
+.bc-quicklink-menu[open] summary { background: var(--link-tint); color: var(--link-accent); }
+.bc-quicklink-menu-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 5px);
+  min-width: 112px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  box-shadow: var(--panel-shadow);
+}
+.bc-quicklink-menu-panel button {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+}
+.bc-quicklink-menu-panel button:hover { background: var(--link-tint); }
+.bc-quicklink-menu-panel [data-link-delete] { color: var(--rose-ink); }
+
+@media (pointer: coarse) {
+  .bc-quicklink-menu summary { width: 44px; height: 44px; }
+  .bc-quicklink-menu-panel button { min-height: 44px; }
+  .bc-quicklink-manageable .bc-quicklink-stub { padding-inline-end: 53px; }
+}
 .bc-template-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(134px, 220px); gap: 8px; margin: 10px 0; }
 .bc-template-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
 .bc-template-category { background: var(--accent-soft); color: var(--accent-strong); }

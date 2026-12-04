@@ -1550,50 +1550,109 @@ async function renderQuickLinksPage(content) {
       '<div id="record-form-host"></div><p class="notice" id="record-notice" role="status"></p>' +
       '<div class="bc-quicklinks-groups" id="quick-links-groups"></div>' +
     '</section>';
-  if (canManage) $("#quick-links-add").addEventListener("click", () => showRecordForm("quick-links"));
+  const dashboard = content.querySelector("#quick-links-dashboard");
+  const search = dashboard.querySelector("#quick-links-search");
+  const groupsHost = dashboard.querySelector("#quick-links-groups");
+  const categoryButtons = dashboard.querySelectorAll("[data-link-category]");
+  if (canManage) {
+    dashboard.querySelector("#quick-links-add").addEventListener("click", () => showRecordForm("quick-links"));
+  }
   let selectedCategory = "all";
+
+  function renderCard(row, category) {
+    const icon = category === "Internal Docs" ? "▤" : category === "Portals" ? "◫" : "⌘";
+    const title = escapeHtml(row.title || "Untitled link");
+    const href = escapeHtml(safeUrl(row.url));
+    const domain = escapeHtml(domainFor(row.url));
+    const description = escapeHtml(String(row.description || "").trim());
+    const id = escapeHtml(row.id);
+    const menu = canManage ? `
+      <details class="bc-quicklink-menu" name="quick-link-actions">
+        <summary aria-label="Actions for ${title}">⋯</summary>
+        <div class="bc-quicklink-menu-panel">
+          <button type="button" data-link-edit="${id}">Edit</button>
+          <button type="button" data-link-delete="${id}">Delete</button>
+        </div>
+      </details>` : "";
+
+    return `
+      <article class="bc-quicklink-card${canManage ? " bc-quicklink-manageable" : ""}">
+        <a class="bc-quicklink-open" href="${href}" target="_blank" rel="noopener noreferrer">
+          <span class="bc-quicklink-icon" aria-hidden="true">${icon}</span>
+          <div class="bc-quicklink-info">
+            <h3>${title}</h3>
+            <span class="bc-quicklink-domain">${domain}</span>
+            ${description ? '<p class="bc-quicklink-description">' + description + '</p>' : ''}
+          </div>
+          <span class="bc-quicklink-stub" aria-hidden="true">↗</span>
+        </a>
+        ${menu}
+      </article>`;
+  }
+
   function draw() {
-    const query = $("#quick-links-search").value.trim().toLowerCase();
+    const query = search.value.trim().toLowerCase();
     const filtered = links.filter((row) => {
       const matchesQuery = !query || [row.title, row.url, row.description, categoryFor(row)].join(" ").toLowerCase().includes(query);
       return matchesQuery && (selectedCategory === "all" || categoryFor(row) === selectedCategory);
     });
     const groups = selectedCategory === "all" ? categories : [selectedCategory];
-    const host = $("#quick-links-groups");
-    host.innerHTML = groups.map((category) => {
+    groupsHost.innerHTML = groups.map((category) => {
       const rows = filtered.filter((row) => categoryFor(row) === category);
       return '<section class="bc-quicklinks-group" data-category="' + category + '">' +
         '<div class="bc-quicklinks-group-head"><h2>' + category + '</h2><span>' + String(rows.length).padStart(2,"0") + '</span></div>' +
-        (rows.length ? '<div class="bc-quicklinks-grid">' + rows.map((row) => {
-          const icon = category === "Internal Docs" ? "▤" : category === "Portals" ? "◫" : "⌘";
-          return '<article class="bc-quicklink-card">' +
-            '<div class="bc-quicklink-card-top"><span class="bc-quicklink-icon">' + icon + '</span><span class="bc-quicklink-external" aria-hidden="true">↗</span></div>' +
-            '<h3>' + escapeHtml(row.title || "Untitled link") + '</h3>' +
-            '<p>' + escapeHtml(row.description || "Open this saved team resource.") + '</p>' +
-            '<span class="bc-quicklink-domain">' + escapeHtml(domainFor(row.url)) + '</span>' +
-            '<div class="bc-quicklink-card-actions"><a href="' + escapeHtml(safeUrl(row.url)) + '" target="_blank" rel="noopener noreferrer">Launch <span aria-hidden="true">↗</span></a>' +
-            (canManage ? '<button type="button" data-link-edit="' + escapeHtml(row.id) + '">Edit</button><button type="button" data-link-delete="' + escapeHtml(row.id) + '">Delete</button>' : '') +
-            '</div></article>';
-        }).join("") + '</div>' : '<p class="bc-quicklinks-empty">' + (query ? "No matching links in this category." : "No saved links in this category yet.") + '</p>') +
-      '</section>';
+        (rows.length
+          ? '<div class="bc-quicklinks-grid">' + rows.map((row) => renderCard(row, category)).join("") + '</div>'
+          : '<p class="bc-quicklinks-empty">' + (query ? "No matching links in this category." : "No saved links in this category yet.") + '</p>') +
+        '</section>';
     }).join("");
   }
-  $("#quick-links-search").addEventListener("input", draw);
-  content.querySelectorAll("[data-link-category]").forEach((button) => button.addEventListener("click", () => {
+
+  search.addEventListener("input", draw);
+  categoryButtons.forEach((button) => button.addEventListener("click", () => {
     selectedCategory = button.dataset.linkCategory;
-    content.querySelectorAll("[data-link-category]").forEach((item) => item.classList.toggle("is-active", item === button));
+    categoryButtons.forEach((item) => item.classList.toggle("is-active", item === button));
     draw();
   }));
-  $("#quick-links-groups").addEventListener("click", async (event) => {
-    const edit = event.target.closest("[data-link-edit]");
-    const remove = event.target.closest("[data-link-delete]");
-    if (edit) {
-      const row = links.find((item) => String(item.id) === edit.dataset.linkEdit);
-      if (row) showRecordForm("quick-links", row);
-    } else if (remove) {
-      await deleteRecord("quick-links", remove.dataset.linkDelete);
+
+  if (canManage) {
+    function closeOtherMenus(event) {
+      for (const menu of groupsHost.querySelectorAll(".bc-quicklink-menu[open]")) {
+        if (!menu.contains(event.target)) menu.open = false;
+      }
     }
-  });
+    function closeMenu(menu) {
+      menu.open = false;
+      menu.querySelector("summary").focus({ preventScroll: true });
+    }
+
+    dashboard.addEventListener("pointerdown", closeOtherMenus);
+    dashboard.addEventListener("focusin", closeOtherMenus);
+    groupsHost.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      const menu = event.target.closest(".bc-quicklink-menu[open]");
+      if (menu) {
+        event.preventDefault();
+        closeMenu(menu);
+      }
+    });
+    groupsHost.addEventListener("click", async (event) => {
+      const edit = event.target.closest("[data-link-edit]");
+      const remove = event.target.closest("[data-link-delete]");
+      const action = edit || remove;
+      if (!action) return;
+      closeMenu(action.closest(".bc-quicklink-menu"));
+
+      if (edit) {
+        const row = links.find((item) => String(item.id) === edit.dataset.linkEdit);
+        if (!row) return;
+        showRecordForm("quick-links", row);
+        dashboard.querySelector('#record-form [name="title"]')?.focus();
+      } else {
+        await deleteRecord("quick-links", remove.dataset.linkDelete);
+      }
+    });
+  }
   draw();
 }
 
