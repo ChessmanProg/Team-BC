@@ -360,6 +360,7 @@ const pageInfo = {
   "bc-ai": ["Photo Court", "Shoot your photo into the hoop to upload it."],
   "bc-ai-comment-template": ["Comment Templates", "Create, organize, and copy your team comment templates."],
   "bc-ai-comments": ["BC AI Comments", "Save, organize, and copy your team’s comments."],
+  "review-case-library": ["Review Case Library", "Find examples and the reasons behind each decision."],
   "team-requests": ["Team requests", "Review requests to join this team."]
 };
 const pageConfig = {
@@ -1185,20 +1186,36 @@ async function renderBCAIPage(content) {
   $("#bc-ai-refresh").addEventListener("click", loadBCAIGallery);
   await loadBCAIGallery();
 }
+const bcReviewCategories = ["General", "Allowed Variation", "Misspelling", "Different Brand", "Walmart Brand", "PCB Unrelated"];
 const bcCommentCategoryFallback = new Map();
 const bcCommentPages = {
   "bc-ai-comment-template": { table: "team_bc_ai_comment_templates", heading: "BC AI Comment Templates", label: "template" },
-  "bc-ai-comments": { table: "team_bc_ai_comments", heading: "BC AI Comments", label: "comment" },
+  "bc-ai-comments": { table: "team_bc_ai_comments", heading: "BC AI Comments", label: "comment", sampleLinks: true },
 };
 
-async function renderBCAIComments(content, { table, heading, label }) {
+async function renderBCAIComments(content, { table, heading, label, sampleLinks = false }) {
   const teamKey = activeTeamKey;
   const userId = activeUser.id;
   const plural = label + "s";
   const entryLabel = label === "template" ? "comment template" : "comment";
   const titleLabel = label === "template" ? "Template title" : "Comment title";
-  const categories = ["General", "Allowed Variation", "Misspelling", "Different Brand", "Walmart Brand", "PCB Unrelated"];
+  const categories = bcReviewCategories;
+  const columns = "id,title,category,comment_text,created_by" + (sampleLinks ? ",sample_url" : "");
   const preferenceKey = "teamBcCommentCategory:" + userId + ":" + teamKey + ":" + table + ":";
+
+  function sampleHref(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return "";
+    try {
+      const candidate = raw.startsWith("//") ? "https:" + raw
+        : /^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : "https://" + raw;
+      const url = new URL(candidate);
+      if (!["https:", "http:"].includes(url.protocol) || !url.hostname || url.username || url.password) return "";
+      return url.href;
+    } catch {
+      return "";
+    }
+  }
 
   function readCategoryPreference(setting) {
     const key = preferenceKey + setting;
@@ -1255,7 +1272,7 @@ async function renderBCAIComments(content, { table, heading, label }) {
     list.innerHTML = `<p class="muted">Loading ${plural}…</p>`;
     try {
       const { data, error } = await supabaseClient.from(table)
-        .select("id,title,category,comment_text,created_by").eq("team_key", teamKey)
+        .select(columns).eq("team_key", teamKey)
         .order("created_at", { ascending: false });
       if (request !== latestLoad) return;
       if (error) throw error;
@@ -1289,6 +1306,7 @@ async function renderBCAIComments(content, { table, heading, label }) {
   }
 
   function renderCard(item) {
+    const sample = sampleLinks ? sampleHref(item.sample_url) : "";
     const card = document.createElement("article");
     card.className = "bc-template-card";
     card.innerHTML = `
@@ -1299,6 +1317,7 @@ async function renderBCAIComments(content, { table, heading, label }) {
       <p class="bc-template-copy">${escapeHtml(item.comment_text)}</p>
       <div class="bc-template-actions">
         <button type="button" class="primary action-button" data-copy>Copy comment</button>
+        ${sample ? '<a class="small-button bc-sample-link" href="' + escapeHtml(sample) + '" target="_blank" rel="noopener noreferrer">View sample <span aria-hidden="true">↗</span></a>' : ""}
       </div>`;
 
     card.querySelector("[data-copy]").addEventListener("click", async () => {
@@ -1360,6 +1379,7 @@ async function renderBCAIComments(content, { table, heading, label }) {
           <label>${titleLabel}<input name="title" maxlength="100" required></label>
           <label>Category<select name="category">${availableCategories.map((value) => "<option>" + escapeHtml(value) + "</option>").join("")}</select></label>
           <label class="bc-template-full">Comment text<textarea name="comment_text" rows="5" maxlength="3000" required placeholder="Write the comment you want to reuse…"></textarea></label>
+          ${sampleLinks ? '<label class="bc-template-full">Sample photo link (optional)<input name="sample_url" type="text" inputmode="url" placeholder="https://snipboard.io/…"></label>' : ""}
         </div>
         <div class="form-actions">
           <button type="submit" class="primary action-button">Save ${label}</button>
@@ -1369,6 +1389,7 @@ async function renderBCAIComments(content, { table, heading, label }) {
 
     const form = formHost.firstElementChild;
     const categoryInput = form.elements.category;
+    if (sampleLinks) form.elements.sample_url.value = item?.sample_url || "";
     if (item) {
       form.elements.title.value = item.title;
       categoryInput.value = item.category || "General";
@@ -1389,6 +1410,16 @@ async function renderBCAIComments(content, { table, heading, label }) {
       if (!payload.title || !payload.comment_text) {
         message(notice, "Enter a title and comment text.");
         return;
+      }
+      if (sampleLinks) {
+        const input = form.elements.sample_url;
+        const href = sampleHref(input.value);
+        if (input.value.trim() && !href) {
+          message(notice, "Enter a valid sample photo link.");
+          input.focus();
+          return;
+        }
+        payload.sample_url = href || null;
       }
       submit.disabled = true;
       try {
@@ -1421,6 +1452,200 @@ async function renderBCAIComments(content, { table, heading, label }) {
   });
   await loadEntries();
 }
+async function renderReviewCaseLibrary(content) {
+  const teamKey = activeTeamKey;
+  const userId = activeUser.id;
+  const canManage = canManageActiveTeam();
+  const table = "team_bc_ai_review_cases";
+  let cases = null;
+  let selectedCategory = "";
+  let latestLoad = 0;
+
+  content.innerHTML = `
+    <section class="bc-case-library">
+      <div class="bc-case-paper-edge" aria-hidden="true"></div>
+      <div class="bc-case-toolbar">
+        <label class="bc-quicklinks-search">
+          <span aria-hidden="true">⌕</span>
+          <input type="search" placeholder="Search cases…" aria-label="Search review cases">
+        </label>
+        ${canManage ? '<button type="button" class="primary action-button" data-add-case>+ Add case</button>' : ""}
+      </div>
+      <div class="bc-case-filters" role="group" aria-label="Filter review cases by category">
+        <button type="button" data-case-category="" aria-pressed="true">All cases</button>
+        ${bcReviewCategories.map(category => '<button type="button" data-case-category="' + escapeHtml(category) + '" aria-pressed="false">' + escapeHtml(category) + '</button>').join("")}
+      </div>
+      <p class="notice" data-case-notice role="status"></p>
+      <div class="bc-case-grid" data-case-list></div>
+      <dialog class="bc-case-dialog" aria-labelledby="bc-case-dialog-title"></dialog>
+    </section>`;
+
+  const panel = content.firstElementChild;
+  const search = panel.querySelector('input[type="search"]');
+  const list = panel.querySelector("[data-case-list]");
+  const notice = panel.querySelector("[data-case-notice]");
+  const filters = panel.querySelectorAll("[data-case-category]");
+  const dialog = panel.querySelector("dialog");
+  const queryCases = () => supabaseClient.from(table);
+
+  async function loadCases() {
+    const request = ++latestLoad;
+    cases = null;
+    list.innerHTML = '<p class="muted">Loading cases…</p>';
+    try {
+      const { data, error } = await queryCases()
+        .select("id,title,category,case_details,reason")
+        .eq("team_key", teamKey).order("created_at", { ascending: false });
+      if (request !== latestLoad) return;
+      if (error) throw error;
+      cases = data || [];
+      drawCases();
+    } catch (error) {
+      if (request !== latestLoad) return;
+      list.innerHTML = '<div class="empty-state">Could not load cases. <button type="button" class="small-button">Try again</button></div>';
+      list.querySelector("button").addEventListener("click", loadCases);
+      message(notice, friendlyError(error));
+    }
+  }
+
+  function drawCases() {
+    if (!cases) return;
+    const query = search.value.trim().toLowerCase();
+    const matching = cases.filter(item => {
+      const categoryMatches = !selectedCategory || item.category === selectedCategory;
+      const queryMatches = !query || [item.title, item.category, item.case_details, item.reason]
+        .some(value => String(value || "").toLowerCase().includes(query));
+      return categoryMatches && queryMatches;
+    });
+    if (!matching.length) {
+      list.innerHTML = '<div class="empty-state">' + (cases.length ? "No matching cases." : "No cases saved yet.") + '</div>';
+      return;
+    }
+    list.replaceChildren(...matching.map(item => {
+      const card = document.createElement("article");
+      card.className = "bc-case-card";
+      card.dataset.category = item.category;
+      card.innerHTML = `
+        <h3>${escapeHtml(item.title)}</h3>
+        <span class="bc-case-tag">${escapeHtml(item.category)}</span>
+        <p class="bc-case-reason">${escapeHtml(item.reason)}</p>
+        <button type="button" class="bc-case-view">View case <span aria-hidden="true">↗</span></button>`;
+      card.querySelector("button").addEventListener("click", () => showCase(item));
+      return card;
+    }));
+  }
+
+  function openDialog(title, body) {
+    dialog.innerHTML = `
+      <div class="bc-case-dialog-head">
+        <h2 id="bc-case-dialog-title">${escapeHtml(title)}</h2>
+        <button type="button" class="small-button" aria-label="Close review case" data-close-case>×</button>
+      </div>
+      ${body}`;
+    dialog.querySelector("[data-close-case]").addEventListener("click", () => dialog.close());
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function showCase(item) {
+    openDialog(item.title, `
+      <div class="bc-case-detail" data-category="${escapeHtml(item.category)}">
+        <span class="bc-case-tag">${escapeHtml(item.category)}</span>
+        <h3>Case details</h3><p>${escapeHtml(item.case_details)}</p>
+        <h3>Reason</h3><p>${escapeHtml(item.reason)}</p>
+      </div>
+      ${canManage ? '<div class="form-actions"><button type="button" class="small-button" data-edit-case>Edit case</button><button type="button" class="small-button danger" data-delete-case>Delete case</button></div>' : ""}
+      <p class="notice" data-dialog-notice role="status"></p>`);
+
+    if (!canManage) return;
+    dialog.querySelector("[data-edit-case]").addEventListener("click", () => showForm(item));
+    const remove = dialog.querySelector("[data-delete-case]");
+    remove.addEventListener("click", async () => {
+      if (!confirm("Delete this review case?")) return;
+      const status = dialog.querySelector("[data-dialog-notice]");
+      remove.disabled = true;
+      try {
+        const { data, error } = await queryCases().delete().eq("id", item.id).eq("team_key", teamKey)
+          .select("id").maybeSingle();
+        if (error) throw error;
+        if (dialog.contains(remove)) dialog.close();
+        message(notice, data ? "Case deleted." : "This case is no longer available.");
+        await loadCases();
+      } catch (error) {
+        message(status, friendlyError(error));
+      } finally {
+        remove.disabled = false;
+      }
+    });
+  }
+
+  function showForm(item) {
+    if (!canManage) return;
+    openDialog(item ? "Edit review case" : "Add review case", `
+      <form class="bc-case-form">
+        <div class="form-grid">
+          <label>Case title<input name="title" maxlength="120" required></label>
+          <label>Decision<select name="category">${bcReviewCategories.map(value => "<option>" + escapeHtml(value) + "</option>").join("")}</select></label>
+          <label class="bc-template-full">Case details<textarea name="case_details" rows="4" maxlength="4000" required></textarea></label>
+          <label class="bc-template-full">Reason<textarea name="reason" rows="4" maxlength="3000" required></textarea></label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="primary action-button">Save case</button>
+          <button type="button" class="small-button" data-cancel-case>Cancel</button>
+        </div>
+        <p class="notice" data-dialog-notice role="status"></p>
+      </form>`);
+
+    const form = dialog.querySelector("form");
+    form.elements.title.value = item?.title || "";
+    form.elements.category.value = item?.category || selectedCategory || "General";
+    form.elements.case_details.value = item?.case_details || "";
+    form.elements.reason.value = item?.reason || "";
+    form.elements.title.focus();
+    form.querySelector("[data-cancel-case]").addEventListener("click", () => dialog.close());
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = form.querySelector('[type="submit"]');
+      const status = form.querySelector("[data-dialog-notice]");
+      const payload = {
+        title: form.elements.title.value.trim(),
+        category: form.elements.category.value,
+        case_details: form.elements.case_details.value.trim(),
+        reason: form.elements.reason.value.trim(),
+      };
+      if (!payload.title || !payload.case_details || !payload.reason) {
+        message(status, "Enter a title, case details, and a reason.");
+        return;
+      }
+      submit.disabled = true;
+      try {
+        const request = item
+          ? queryCases().update(payload).eq("id", item.id).eq("team_key", teamKey)
+          : queryCases().insert({ ...payload, team_key: teamKey, created_by: userId });
+        const { data, error } = await request.select("id").maybeSingle();
+        if (error) throw error;
+        if (dialog.contains(form)) dialog.close();
+        message(notice, data ? "Case saved." : "This case is no longer available.");
+        await loadCases();
+      } catch (error) {
+        message(status, friendlyError(error));
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+
+  search.addEventListener("input", drawCases);
+  for (const button of filters) {
+    button.addEventListener("click", () => {
+      selectedCategory = button.dataset.caseCategory;
+      for (const filter of filters) filter.setAttribute("aria-pressed", String(filter === button));
+      drawCases();
+    });
+  }
+  panel.querySelector("[data-add-case]")?.addEventListener("click", () => showForm());
+  await loadCases();
+}
+
 async function renderTeamRequests(content) {
   if (!canManageActiveTeam()) throw new Error("Only this team's admins can review requests.");
   const { data: requests, error } = await supabaseClient.from("team_join_requests")
@@ -1603,6 +1828,7 @@ async function renderPage(page) {
     else if (page === "quick-links") await renderQuickLinksPage(content);
     else if (page === "bc-ai") await renderBCAIPage(content);
     else if (Object.hasOwn(bcCommentPages, page)) await renderBCAIComments(content, bcCommentPages[page]);
+    else if (page === "review-case-library") await renderReviewCaseLibrary(content);
     else if (page === "team-requests") await renderTeamRequests(content);
     else await renderRecordsPage(page, content);
   } catch (error) {

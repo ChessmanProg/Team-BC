@@ -666,3 +666,144 @@ html[data-nexus-focus="on"] .bc-overview-lower { grid-template-columns: minmax(0
   .bc-ic-date-range label { flex: 1; min-width: 0; }
   .bc-agents-toolbar > select { flex: 1; }
 }
+
+/* Review Case Library and comment sample links */
+.bc-sample-link { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
+.bc-case-library { padding-bottom: 22px; }
+.bc-case-paper-edge {
+  height: 16px;
+  margin-bottom: 16px;
+  background: linear-gradient(110deg, var(--accent-soft) 0 31%, var(--peach) 31% 64%, var(--mint) 64%);
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 90% 75%, 76% 57%, 62% 89%, 43% 61%, 26% 88%, 9% 68%, 0 92%);
+}
+.bc-case-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 9px;
+}
+.bc-case-toolbar .bc-quicklinks-search { background: var(--surface); }
+.bc-case-filters { display: flex; flex-wrap: wrap; gap: 7px; margin-block: 13px 16px; }
+.bc-case-filters button {
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: .82rem;
+  font-weight: 700;
+}
+.bc-case-filters button:hover { background: var(--accent-soft); }
+.bc-case-filters button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+.bc-case-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.bc-case-grid > .empty-state,
+.bc-case-grid > .muted { grid-column: 1 / -1; }
+.bc-case-card, .bc-case-detail {
+  --case-tag: var(--accent-soft);
+  --case-text: var(--accent-strong);
+}
+:is(.bc-case-card, .bc-case-detail)[data-category="Allowed Variation"] {
+  --case-tag: var(--mint); --case-text: var(--mint-ink);
+}
+:is(.bc-case-card, .bc-case-detail)[data-category="Misspelling"] {
+  --case-tag: var(--peach); --case-text: var(--peach-ink);
+}
+:is(.bc-case-card, .bc-case-detail)[data-category="Different Brand"] {
+  --case-tag: var(--rose); --case-text: var(--rose-ink);
+}
+:is(.bc-case-card, .bc-case-detail):is([data-category="Walmart Brand"], [data-category="PCB Unrelated"]) {
+  --case-tag: var(--blue); --case-text: var(--blue-ink);
+}
+.bc-case-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 8px 13px 9px 7px;
+  background: var(--surface);
+  box-shadow: 4px 5px 0 var(--case-tag), 4px 6px 0 var(--line);
+  overflow-wrap: anywhere;
+}
+.bc-case-card h3 {
+  margin: 0;
+  color: var(--ink);
+  font: 700 1.24rem/1.15 var(--heading);
+}
+.bc-case-tag {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  padding: 5px 16px 5px 8px;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+  border-radius: 4px;
+  background: var(--case-tag);
+  color: var(--case-text);
+  font: 700 .86rem/1.2 var(--heading);
+}
+.bc-case-tag::after {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 9px;
+  height: 9px;
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  background: #fff8;
+  content: "";
+}
+.bc-case-reason {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.bc-case-view {
+  padding: 4px 0;
+  margin-top: auto;
+  border: 0;
+  background: transparent;
+  color: var(--accent-strong);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.bc-case-dialog {
+  width: min(610px, calc(100% - 30px));
+  max-height: calc(100dvh - 30px);
+  overflow: auto;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 9px 13px 9px 7px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--panel-shadow);
+}
+.bc-case-dialog::backdrop { background: #30292080; }
+.bc-case-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.bc-case-dialog-head h2 { margin: 0; overflow-wrap: anywhere; }
+.bc-case-detail h3 { margin: 15px 0 4px; font-size: 1rem; }
+.bc-case-detail p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bc-case-form .form-grid :is(input, select, textarea) { min-width: 0; }
+.bc-case-form textarea { resize: vertical; }
+@media (max-width: 1000px) {
+  .bc-case-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .bc-case-grid { grid-template-columns: minmax(0, 1fr); }
+}
