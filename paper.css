@@ -33,11 +33,12 @@ h1, h2, h3, h4 { font-weight: 700; }
 }
 input::placeholder, textarea::placeholder { color: #766b5e; }
 
-.brand-mark {
-  border-radius: 6px 10px 6px 9px;
-  background: var(--accent);
-  box-shadow: 2px 3px 0 #6f35243c;
-  font-weight: 800;
+.brand-mark.team-bc-logo {
+  display: block;
+  object-fit: contain;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .auth-layout { gap: clamp(30px, 6vw, 86px); }
 .auth-layout .hero {

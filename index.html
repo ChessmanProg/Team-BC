@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6efe3">
   <title>Team BC — Workspace</title>
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=quantum-bc">
+  <link rel="icon" type="image/png" sizes="128x128" href="./team-bc-paper-logo.png">
   <link rel="stylesheet" href="./styles.css?v=minimal-1">
   <link rel="stylesheet" href="./dashboard.css?v=minimal-1">
   <link rel="stylesheet" href="./photo-court.css?v=minimal-2">
   <link rel="stylesheet" href="./bc-personal-space.css?v=minimal-1">
-  <link rel="stylesheet" href="./paper.css?v=1">
+  <link rel="stylesheet" href="./paper.css?v=paper-logo">
 </head>
 <body>
   <header class="brand">
-    <span class="brand-mark" aria-hidden="true">BC</span>
+    <img class="brand-mark team-bc-logo" src="./team-bc-paper-logo.png" width="44" height="44" alt="" aria-hidden="true">
     <div><strong>Team BC</strong><small>Workspace</small></div>
   </header>
   <main class="auth-layout">
@@ -81,7 +81,7 @@
 
   <section class="app-shell hidden" id="workspace">
     <aside class="sidebar">
-      <div class="side-brand"><span class="brand-mark" aria-hidden="true">BC</span><strong id="team-brand">Team Chenn</strong></div>
+      <div class="side-brand"><img class="brand-mark team-bc-logo" src="./team-bc-paper-logo.png" width="44" height="44" alt="" aria-hidden="true"><strong id="team-brand">Team Chenn</strong></div>
       <nav id="nav" aria-label="Workspace sections">
         <button class="nav-item active" data-page="overview">⌂ <span>Overview</span></button>
         <button class="nav-item" data-page="agents">◈ <span>Agents</span></button>
@@ -90,6 +90,7 @@
         <button class="nav-item" data-page="quick-links">↗ <span>Quick Links</span></button>
         <button class="nav-item" data-page="bc-ai">🏀 <span>Photo Court</span></button>
         <button class="nav-item" data-page="bc-ai-comment-template">✎ <span>Comment Templates</span></button>
+        <button class="nav-item" data-page="bc-ai-comments">❞ <span>BC AI Comments</span></button>
         <button class="nav-item" data-page="work-requests">▦ <span>Work Requests</span></button>
         <button class="nav-item hidden" id="team-requests-nav" data-page="team-requests">✉ <span>Team requests</span></button>
       </nav>
@@ -106,7 +107,7 @@
     </div>
   </section>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=verified-email-access"></script>
+  <script src="./app.js?v=bc-ai-comments"></script>
   <script src="./aurora-motion.js?v=minimal-1"></script>
   <script src="./aurora-nexus.js?v=minimal-1"></script>
   <script src="./bc-shift-tools.js?v=1"></script>

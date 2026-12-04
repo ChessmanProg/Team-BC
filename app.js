@@ -360,6 +360,7 @@ const pageInfo = {
   "quick-links": ["Quick Links", "Save useful team links in one place."],
   "bc-ai": ["Photo Court", "Shoot your photo into the hoop to upload it."],
   "bc-ai-comment-template": ["Comment Templates", "Create, organize, and copy your team comment templates."],
+  "bc-ai-comments": ["BC AI Comments", "Save, organize, and copy your team’s comments."],
   "team-requests": ["Team requests", "Review requests to join this team."],
   "work-requests": ["Work Requests", "Track team requests from intake through completion."]
 };
@@ -1186,61 +1187,209 @@ async function renderBCAIPage(content) {
   $("#bc-ai-refresh").addEventListener("click", loadBCAIGallery);
   await loadBCAIGallery();
 }
-async function renderBCAICommentTemplates(content) {
-  content.innerHTML = '<section class="content-panel bc-template-panel"><div class="panel-heading"><div><h2>BC AI Comment Templates</h2><p class="muted">Saved for ' + escapeHtml(teamDisplay(activeTeam())) + ' only. Copy a template whenever you need it.</p></div><button type="button" class="primary action-button" id="add-comment-template">+ Add template</button></div><div class="bc-template-toolbar"><input id="template-search" type="search" placeholder="Search templates…"><select id="template-category-filter"><option value="">All categories</option></select></div><div id="comment-template-form-host"></div><p class="notice" id="comment-template-notice" role="status"></p><div id="comment-template-list"><p class="muted">Loading templates…</p></div></section>';
-  const host = $("#comment-template-list");
-  const formHost = $("#comment-template-form-host");
-  const categoryFilter = $("#template-category-filter");
-  let templates = [];
-  let editingId = null;
-  const categories = ["General","Allowed Variation","Misspelling","Different Brand","Walmart Brand","PCB Unrelated"];
-  categories.forEach((category) => { const option=document.createElement("option"); option.value=category; option.textContent=category; categoryFilter.appendChild(option); });
-  async function loadTemplates() {
-    host.innerHTML = '<p class="muted">Loading templates…</p>';
-    const {data,error}=await supabaseClient.from("team_bc_ai_comment_templates").select("id,team_key,title,category,comment_text,created_by,created_at").eq("team_key",activeTeamKey).order("created_at",{ascending:false});
-    if(error) throw error;
-    templates=data||[];
-    renderList();
+const bcCommentPages = {
+  "bc-ai-comment-template": { table: "team_bc_ai_comment_templates", heading: "BC AI Comment Templates", label: "template" },
+  "bc-ai-comments": { table: "team_bc_ai_comments", heading: "BC AI Comments", label: "comment" },
+};
+
+async function renderBCAIComments(content, { table, heading, label }) {
+  const teamKey = activeTeamKey;
+  const userId = activeUser.id;
+  const plural = label + "s";
+  const entryLabel = label === "template" ? "comment template" : "comment";
+  const titleLabel = label === "template" ? "Template title" : "Comment title";
+  const categories = ["General", "Allowed Variation", "Misspelling", "Different Brand", "Walmart Brand", "PCB Unrelated"];
+
+  content.innerHTML = `
+    <section class="content-panel bc-template-panel">
+      <div class="panel-heading">
+        <div><h2>${heading}</h2><p class="muted">Shared with ${escapeHtml(teamDisplay(activeTeam()))}</p></div>
+        <button type="button" class="primary action-button" id="add-comment-template">+ Add ${label}</button>
+      </div>
+      <div class="bc-template-toolbar">
+        <input id="template-search" type="search" aria-label="Search ${plural}" placeholder="Search ${plural}…">
+        <select id="template-category-filter" aria-label="Filter by category"><option value="">All categories</option></select>
+      </div>
+      <div id="comment-template-form-host"></div>
+      <p class="notice" id="comment-template-notice" role="status"></p>
+      <div id="comment-template-list"></div>
+    </section>`;
+
+  const panel = content.firstElementChild;
+  const list = panel.querySelector("#comment-template-list");
+  const formHost = panel.querySelector("#comment-template-form-host");
+  const notice = panel.querySelector("#comment-template-notice");
+  const search = panel.querySelector("#template-search");
+  const categoryFilter = panel.querySelector("#template-category-filter");
+  let entries = null;
+  let latestLoad = 0;
+
+  for (const category of categories) categoryFilter.add(new Option(category, category));
+
+  async function loadEntries() {
+    const request = ++latestLoad;
+    entries = null;
+    list.innerHTML = `<p class="muted">Loading ${plural}…</p>`;
+    try {
+      const { data, error } = await supabaseClient.from(table)
+        .select("id,title,category,comment_text,created_by").eq("team_key", teamKey)
+        .order("created_at", { ascending: false });
+      if (request !== latestLoad) return;
+      if (error) throw error;
+      entries = data || [];
+      renderList();
+    } catch (error) {
+      if (request !== latestLoad) return;
+      list.innerHTML = `<div class="empty-state">Could not load ${plural}. <button type="button" class="small-button">Try again</button></div>`;
+      list.querySelector("button").addEventListener("click", loadEntries);
+      message(notice, friendlyError(error));
+    }
   }
+
   function renderList() {
-    const query=$("#template-search").value.trim().toLowerCase();
-    const category=categoryFilter.value;
-    const filtered=templates.filter(item=>(!category||item.category===category)&&(!query||[item.title,item.category,item.comment_text].some(value=>String(value||"").toLowerCase().includes(query))));
-    host.innerHTML="";
-    if(!filtered.length){host.innerHTML='<div class="empty-state">No templates found. Add your first comment template.</div>';return;}
-    filtered.forEach(item=>{
-      const card=document.createElement("article");card.className="bc-template-card";
-      const top=document.createElement("div");top.className="bc-template-card-top";
-      const heading=document.createElement("div");
-      const title=document.createElement("h3");title.textContent=item.title;
-      const tag=document.createElement("span");tag.className="bc-template-category";tag.textContent=item.category||"General";
-      heading.append(title,tag);top.appendChild(heading);
-      const body=document.createElement("p");body.className="bc-template-copy";body.textContent=item.comment_text;
-      const actions=document.createElement("div");actions.className="bc-template-actions";
-      const copy=document.createElement("button");copy.type="button";copy.className="primary action-button";copy.textContent="Copy comment";
-      copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(item.comment_text);message($("#comment-template-notice"),"Copied: "+item.title);}catch(error){const area=document.createElement("textarea");area.value=item.comment_text;document.body.appendChild(area);area.select();const ok=document.execCommand("copy");area.remove();message($("#comment-template-notice"),ok?"Copied: "+item.title:"Copy failed. Select and copy the comment manually.");}});
-      actions.appendChild(copy);
-      if(item.created_by===activeUser.id){
-        const edit=document.createElement("button");edit.type="button";edit.className="small-button";edit.textContent="Edit";edit.addEventListener("click",()=>showForm(item));actions.appendChild(edit);
-        const remove=document.createElement("button");remove.type="button";remove.className="small-button danger";remove.textContent="Delete";remove.addEventListener("click",async()=>{if(!confirm("Delete this comment template?"))return;remove.disabled=true;const {error}=await supabaseClient.from("team_bc_ai_comment_templates").delete().eq("id",item.id).eq("team_key",activeTeamKey).eq("created_by",activeUser.id);if(error){message($("#comment-template-notice"),friendlyError(error));remove.disabled=false;return;}message($("#comment-template-notice"),"Template deleted.");await loadTemplates();});actions.appendChild(remove);
+    if (!entries) return;
+    const query = search.value.trim().toLowerCase();
+    const category = categoryFilter.value;
+    const matching = entries.filter((entry) => {
+      const matchesCategory = !category || entry.category === category;
+      const matchesText = !query || [entry.title, entry.category, entry.comment_text]
+        .some((value) => String(value || "").toLowerCase().includes(query));
+      return matchesCategory && matchesText;
+    });
+    if (!matching.length) {
+      list.innerHTML = entries.length
+        ? `<div class="empty-state">No matching ${plural}.</div>`
+        : `<div class="empty-state">No ${plural} yet. Add the first ${entryLabel}.</div>`;
+      return;
+    }
+    list.replaceChildren(...matching.map(renderCard));
+  }
+
+  function renderCard(item) {
+    const card = document.createElement("article");
+    card.className = "bc-template-card";
+    card.innerHTML = `
+      <div class="bc-template-card-top"><div>
+        <h3>${escapeHtml(item.title)}</h3>
+        <span class="bc-template-category">${escapeHtml(item.category || "General")}</span>
+      </div></div>
+      <p class="bc-template-copy">${escapeHtml(item.comment_text)}</p>
+      <div class="bc-template-actions">
+        <button type="button" class="primary action-button" data-copy>Copy comment</button>
+      </div>`;
+
+    card.querySelector("[data-copy]").addEventListener("click", async () => {
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(item.comment_text);
+        copied = true;
+      } catch {
+        const area = document.createElement("textarea");
+        area.value = item.comment_text;
+        document.body.appendChild(area);
+        area.select();
+        try { copied = document.execCommand("copy"); }
+        catch { copied = false; }
+        finally { area.remove(); }
       }
-      card.append(top,body,actions);host.appendChild(card);
+      message(notice, copied ? "Copied “" + item.title + "”." : "Copy failed. Select and copy the comment manually.");
+    });
+
+    if (item.created_by === userId) {
+      const actions = card.querySelector(".bc-template-actions");
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "small-button";
+      edit.textContent = "Edit";
+      edit.addEventListener("click", () => showForm(item));
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "small-button danger";
+      remove.textContent = "Delete";
+      remove.addEventListener("click", async () => {
+        if (!confirm("Delete this " + entryLabel + "?")) return;
+        remove.disabled = true;
+        try {
+          const { data, error } = await supabaseClient.from(table).delete()
+            .eq("id", item.id).eq("team_key", teamKey).eq("created_by", userId)
+            .select("id").maybeSingle();
+          if (error) throw error;
+          message(notice, data ? "Deleted." : "This " + entryLabel + " is no longer available.");
+          await loadEntries();
+        } catch (error) {
+          message(notice, friendlyError(error));
+        } finally {
+          remove.disabled = false;
+        }
+      });
+      actions.append(edit, remove);
+    }
+    return card;
+  }
+
+  function showForm(item) {
+    const availableCategories = [...new Set([...categories, item?.category || "General"])];
+    formHost.innerHTML = `
+      <form id="comment-template-form" class="record-form bc-template-form">
+        <h3>${item ? "Edit " : "New "}${entryLabel}</h3>
+        <div class="form-grid">
+          <label>${titleLabel}<input name="title" maxlength="100" required></label>
+          <label>Category<select name="category">${availableCategories.map((value) => "<option>" + escapeHtml(value) + "</option>").join("")}</select></label>
+          <label class="bc-template-full">Comment text<textarea name="comment_text" rows="5" maxlength="3000" required placeholder="Write the comment you want to reuse…"></textarea></label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="primary action-button">Save ${label}</button>
+          <button type="button" class="small-button" id="cancel-comment-template">Cancel</button>
+        </div>
+      </form>`;
+
+    const form = formHost.firstElementChild;
+    if (item) {
+      form.elements.title.value = item.title;
+      form.elements.category.value = item.category || "General";
+      form.elements.comment_text.value = item.comment_text;
+    }
+    form.querySelector("#cancel-comment-template").addEventListener("click", () => formHost.replaceChildren());
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = form.querySelector('[type="submit"]');
+      const payload = {
+        title: form.elements.title.value.trim(),
+        category: form.elements.category.value,
+        comment_text: form.elements.comment_text.value.trim(),
+      };
+      if (!payload.title || !payload.comment_text) {
+        message(notice, "Enter a title and comment text.");
+        return;
+      }
+      submit.disabled = true;
+      try {
+        const request = item
+          ? supabaseClient.from(table).update(payload).eq("id", item.id).eq("team_key", teamKey).eq("created_by", userId)
+          : supabaseClient.from(table).insert({ ...payload, team_key: teamKey, created_by: userId });
+        const { data, error } = await request.select("id").maybeSingle();
+        if (error) throw error;
+        if (!data) {
+          message(notice, "This " + entryLabel + " is no longer available.");
+          await loadEntries();
+          return;
+        }
+        if (formHost.firstElementChild === form) formHost.replaceChildren();
+        message(notice, item ? "Changes saved." : "Saved.");
+        await loadEntries();
+      } catch (error) {
+        message(notice, "Could not save the " + label + ". " + friendlyError(error));
+      } finally {
+        submit.disabled = false;
+      }
     });
   }
-  function showForm(item=null) {
-    editingId=item?.id||null;
-    formHost.innerHTML='<form id="comment-template-form" class="record-form bc-template-form"><h3>'+(item?"Edit comment template":"New comment template")+'</h3><div class="form-grid"><label>Template title<input name="title" maxlength="100" required></label><label>Category<select name="category">'+categories.map(value=>'<option>'+escapeHtml(value)+'</option>').join("")+'</select></label><label class="bc-template-full">Comment text<textarea name="comment_text" rows="5" maxlength="3000" required placeholder="Write the comment you want to reuse…"></textarea></label></div><div class="form-actions"><button type="submit" class="primary action-button">Save template</button><button type="button" class="small-button" id="cancel-comment-template">Cancel</button></div></form>';
-    const form=$("#comment-template-form");
-    if(item){form.elements.title.value=item.title;form.elements.category.value=item.category||"General";form.elements.comment_text.value=item.comment_text;}
-    $("#cancel-comment-template").addEventListener("click",()=>{formHost.innerHTML="";editingId=null;});
-    form.addEventListener("submit",async event=>{event.preventDefault();const submit=form.querySelector('[type="submit"]');submit.disabled=true;const payload={title:form.elements.title.value.trim(),category:form.elements.category.value,comment_text:form.elements.comment_text.value.trim()};if(!payload.title||!payload.comment_text){submit.disabled=false;return;}
-      try{let result;if(editingId)result=await supabaseClient.from("team_bc_ai_comment_templates").update(payload).eq("id",editingId).eq("team_key",activeTeamKey).eq("created_by",activeUser.id);else result=await supabaseClient.from("team_bc_ai_comment_templates").insert({...payload,team_key:activeTeamKey,created_by:activeUser.id});if(result.error)throw result.error;formHost.innerHTML="";editingId=null;message($("#comment-template-notice"),item?"Template updated.":"Template saved.");await loadTemplates();}catch(error){message($("#comment-template-notice"),"Could not save template. "+friendlyError(error));}finally{submit.disabled=false;}
-    });
-  }
-  $("#add-comment-template").addEventListener("click",()=>showForm());
-  $("#template-search").addEventListener("input",renderList);
-  categoryFilter.addEventListener("change",renderList);
-  try{await loadTemplates();}catch(error){host.innerHTML='<div class="empty-state">Could not load templates. Run the BC AI Comment Template SQL setup in your Supabase project, then refresh this page.<br><small>'+escapeHtml(friendlyError(error))+'</small></div>';}
+
+  panel.querySelector("#add-comment-template").addEventListener("click", () => showForm());
+  search.addEventListener("input", renderList);
+  categoryFilter.addEventListener("change", renderList);
+  await loadEntries();
 }
 async function renderWorkRequests(content) {
   const canManage = canManageActiveTeam();
@@ -1468,7 +1617,7 @@ async function renderPage(page) {
     else if (page === "ic-logs") await renderICLogsPage(content);
     else if (page === "quick-links") await renderQuickLinksPage(content);
     else if (page === "bc-ai") await renderBCAIPage(content);
-    else if (page === "bc-ai-comment-template") await renderBCAICommentTemplates(content);
+    else if (Object.hasOwn(bcCommentPages, page)) await renderBCAIComments(content, bcCommentPages[page]);
     else if (page === "team-requests") await renderTeamRequests(content);
     else if (page === "work-requests") await renderWorkRequests(content);
     else await renderRecordsPage(page, content);
