@@ -5,12 +5,14 @@ const workspace = $("#workspace");
 const loginPanel = $("#login-panel");
 const main = document.querySelector("main");
 const teamSelection = $("#team-selection");
-const panels = [loginPanel, $("#signup-panel"), $("#recovery-panel")];
+const passwordResetPanel = $("#password-reset-panel");
+const panels = [loginPanel, $("#signup-panel"), $("#recovery-panel"), passwordResetPanel];
 const SUPABASE_URL = "https://asqyegtenygvgwwtazac.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_tTCz-II0_05GRTzjjH1HFQ_SSNt5RZr";
 const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const authRedirectUrl = new URL("./", window.location.href).href;
 
+let passwordRecoveryUserId = null;
 let activeUser = null;
 let activeMemberships = [];
 let activeTeams = [];
@@ -163,16 +165,21 @@ function enterTeam(teamKey, requestedPage = "overview") {
   const savedPage = pageInfo[requestedPage] ? requestedPage : "overview";
   renderPage(savedPage);
 }
-async function signOut(scope = "global") {
-  sessionStorage.removeItem("teamBcSelectedTeam");
-  sessionStorage.removeItem("teamBcCurrentPage");
-  if (supabaseClient) await supabaseClient.auth.signOut({ scope });
-  activeUser = null; activeMemberships = []; activeTeams = []; activeTeamKey = null;
+function showAuthScreen() {
   teamSelection.classList.add("hidden");
   workspace.classList.add("hidden"); workspace.style.display = "";
   main.classList.remove("hidden"); document.querySelector(".brand").classList.remove("hidden");
 }
+async function signOut(scope = "global") {
+  sessionStorage.removeItem("teamBcSelectedTeam");
+  sessionStorage.removeItem("teamBcCurrentPage");
+  if (supabaseClient) await supabaseClient.auth.signOut({ scope });
+  passwordRecoveryUserId = null;
+  activeUser = null; activeMemberships = []; activeTeams = []; activeTeamKey = null;
+  showAuthScreen();
+}
 async function openAuthenticatedWorkspace(user, memberships, teams) {
+  if (passwordRecoveryUserId) return;
   activeUser = user; activeMemberships = memberships; activeTeams = teams;
   message(loginNotice, "");
   const savedTeamKey = sessionStorage.getItem("teamBcSelectedTeam");
@@ -230,7 +237,7 @@ $("#signup-form").addEventListener("submit", async (event) => {
       const { memberships, teams } = await getUserTeams(data.user);
       await openAuthenticatedWorkspace(data.user, memberships, teams);
     } else {
-      message(notice, "Account created. Check your email to confirm your account, then sign in to choose a team and request approval.");
+      message(notice, "Check your email to confirm your account, then sign in to Team BC.");
     }
   } catch (error) { message(notice, friendlyError(error)); }
   finally { submit.disabled = false; }
@@ -247,6 +254,37 @@ $("#recovery-form").addEventListener("submit", async (event) => {
     message(notice, "If an account exists for that email, a password-reset link will be sent. Check your inbox.");
   } catch (error) { message(notice, friendlyError(error)); }
   finally { submit.disabled = false; }
+});
+$("#password-reset-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!passwordRecoveryUserId) return;
+  const form = event.currentTarget;
+  const submit = form.querySelector('button[type="submit"]');
+  const notice = $("#password-reset-notice");
+  submit.disabled = true;
+  message(notice, "Saving your Team BC password…");
+  try {
+    const { data, error: userError } = await supabaseClient.auth.getUser();
+    if (userError || data.user?.id !== passwordRecoveryUserId) {
+      throw new Error("Your reset session has ended. Return to sign-in to request a new link.");
+    }
+    const { error } = await supabaseClient.auth.updateUser({ password: $("#password-reset-input").value });
+    if (error) throw error;
+
+    await signOut("local");
+    form.reset();
+    $("#email").value = data.user.email || "";
+    showPanel(loginPanel);
+    message(loginNotice, "Password saved. Sign in with your email and new Team BC password.");
+  } catch (error) {
+    message(notice, friendlyError(error));
+  } finally {
+    submit.disabled = false;
+  }
+});
+$("#password-reset-back").addEventListener("click", async () => {
+  await signOut("local");
+  showPanel(loginPanel);
 });
 $("#back-login").addEventListener("click", () => signOut());
 $("#change-password-toggle").addEventListener("click", () => {
@@ -1452,11 +1490,18 @@ async function restoreSavedSession() {
     const { data, error } = await supabaseClient.auth.getSession();
     if (error) throw error;
     const user = data?.session?.user;
-    if (!user) return;
+    if (!user || passwordRecoveryUserId) return;
     const { memberships, teams } = await getUserTeams(user);
     await openAuthenticatedWorkspace(user, memberships, teams);
   } catch (error) {
     message(loginNotice, "Couldn't restore your workspace right now. " + friendlyError(error));
   }
 }
+supabaseClient?.auth.onAuthStateChange((event, session) => {
+  if (event !== "PASSWORD_RECOVERY" || !session?.user) return;
+  passwordRecoveryUserId = session.user.id;
+  showAuthScreen();
+  message($("#password-reset-notice"), "");
+  showPanel(passwordResetPanel);
+});
 restoreSavedSession();

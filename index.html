@@ -37,7 +37,7 @@
         <div class="auth-divider"><span>or continue with email</span></div>
         <label for="email">Email address</label>
         <input id="email" type="email" placeholder="you@example.com" autocomplete="username" required>
-        <label for="password">Password</label>
+        <label for="password">Team BC password</label>
         <div class="password-wrap"><input id="password" type="password" placeholder="Enter your password" autocomplete="current-password" required><button type="button" id="toggle-password" class="eye" aria-label="Show password">◉</button></div>
         <div class="form-row"><label class="remember"><input type="checkbox" id="remember"> Remember me</label><button type="button" class="text-button" id="forgot">Forgot password?</button></div>
         <button class="primary" type="submit">Sign in</button>
@@ -47,10 +47,10 @@
     </section>
     <section class="login hidden" id="signup-panel">
       <h2>Create account</h2>
-      <p class="muted">Create your account, choose your team, then wait for that team’s admin to approve your request.</p>
+      <p class="muted">Use your email and choose a Team BC password. Confirm your email to finish setting up your account.</p>
       <form id="signup-form">
         <label for="signup-email">Email address</label><input id="signup-email" type="email" autocomplete="email" required>
-        <label for="signup-password">Create password</label><input id="signup-password" type="password" minlength="8" autocomplete="new-password" required>
+        <label for="signup-password">Create a Team BC password</label><input id="signup-password" type="password" minlength="8" autocomplete="new-password" required>
         <button class="primary" type="submit">Create account</button>
         <p class="notice" id="signup-notice" role="status"></p>
         <div class="form-row"><button type="button" class="text-button" id="show-login">Back to sign in</button></div>
@@ -64,6 +64,16 @@
         <button class="primary" type="submit">Send reset link</button>
         <p class="notice" id="recovery-notice" role="status"></p>
         <div class="form-row"><button type="button" class="text-button" id="recovery-back">Back to sign in</button></div>
+      </form>
+    </section>
+    <section class="login hidden" id="password-reset-panel">
+      <h2>Set your Team BC password</h2>
+      <form id="password-reset-form">
+        <label for="password-reset-input">New Team BC password</label>
+        <input id="password-reset-input" type="password" minlength="8" autocomplete="new-password" required>
+        <button class="primary" type="submit">Save password</button>
+        <p class="notice" id="password-reset-notice" role="status"></p>
+        <div class="form-row"><button type="button" class="text-button" id="password-reset-back">Back to sign in</button></div>
       </form>
     </section>
   </main>
@@ -96,7 +106,7 @@
     </div>
   </section>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=join-session-recovery"></script>
+  <script src="./app.js?v=verified-email-access"></script>
   <script src="./aurora-motion.js?v=minimal-1"></script>
   <script src="./aurora-nexus.js?v=minimal-1"></script>
   <script src="./bc-shift-tools.js?v=1"></script>
