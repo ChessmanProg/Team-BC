@@ -99,7 +99,7 @@ async function showTeamRequestChoice(user) {
       request.status === "approved" ? "Your team is approved. Please sign in again to continue." :
       "Your request was declined. Contact a team admin for help.";
     teamSelection.innerHTML = '<div class="team-selection-inner"><p class="eyebrow">TEAM BC ACCESS</p><h1>Team request</h1><p class="muted">' + escapeHtml(statusText) + '</p><button type="button" class="text-button" id="request-signout">Sign out</button></div>';
-    $("#request-signout").addEventListener("click", signOut);
+    $("#request-signout").addEventListener("click", () => signOut());
     return;
   }
   teamSelection.innerHTML = '<div class="team-selection-inner"><p class="eyebrow">WELCOME TO TEAM BC</p><h1>Choose your team</h1><p class="muted">Your choice will be sent to that team’s admin for approval. You cannot change it yourself after submitting.</p><div class="team-card-grid">' +
@@ -109,13 +109,21 @@ async function showTeamRequestChoice(user) {
     teamSelection.querySelectorAll("[data-request-team]").forEach((item) => item.disabled = true);
     const { error: insertError } = await supabaseClient.from("team_join_requests").insert({user_id:user.id,requester_email:user.email,team_key:button.dataset.requestTeam,status:"pending"});
     if (insertError) {
+      const accountWasRemoved = insertError.code === "23503" &&
+        insertError.message?.includes("team_join_requests_user_id_fkey");
+      if (accountWasRemoved) {
+        await signOut("local");
+        showPanel(loginPanel);
+        message(loginNotice, "Your saved sign-in has ended. Sign in again, or choose Create account if your account was deleted.");
+        return;
+      }
       message($("#team-selection-notice"), friendlyError(insertError));
       teamSelection.querySelectorAll("[data-request-team]").forEach((item) => item.disabled = false);
       return;
     }
     await showTeamRequestChoice(user);
   }));
-  $("#request-signout").addEventListener("click", signOut);
+  $("#request-signout").addEventListener("click", () => signOut());
 }
 function showTeamSelection() {
   sessionStorage.removeItem("teamBcSelectedTeam");
@@ -128,7 +136,7 @@ function showTeamSelection() {
     activeTeams.map((team) => '<button type="button" class="team-card" data-team-key="' + escapeHtml(team.team_key) + '"><span class="team-card-icon">' + ({chenn:'☀',gemma:'〰',lev:'🦁'}[team.team_key] || '✦') + '</span><strong>' + escapeHtml(teamDisplay(team)) + '</strong><small>Open team workspace <span>→</span></small></button>').join("") +
     '</div><p class="notice" id="team-selection-notice" role="status"></p><button type="button" class="text-button" id="selection-signout">Sign out</button></div>';
   teamSelection.querySelectorAll("[data-team-key]").forEach((button) => button.addEventListener("click", () => enterTeam(button.dataset.teamKey)));
-  $("#selection-signout").addEventListener("click", signOut);
+  $("#selection-signout").addEventListener("click", () => signOut());
   main.classList.add("hidden");
   document.querySelector(".brand").classList.add("hidden");
 }
@@ -155,10 +163,10 @@ function enterTeam(teamKey, requestedPage = "overview") {
   const savedPage = pageInfo[requestedPage] ? requestedPage : "overview";
   renderPage(savedPage);
 }
-async function signOut() {
+async function signOut(scope = "global") {
   sessionStorage.removeItem("teamBcSelectedTeam");
   sessionStorage.removeItem("teamBcCurrentPage");
-  if (supabaseClient) await supabaseClient.auth.signOut();
+  if (supabaseClient) await supabaseClient.auth.signOut({ scope });
   activeUser = null; activeMemberships = []; activeTeams = []; activeTeamKey = null;
   teamSelection.classList.add("hidden");
   workspace.classList.add("hidden"); workspace.style.display = "";
@@ -240,7 +248,7 @@ $("#recovery-form").addEventListener("submit", async (event) => {
   } catch (error) { message(notice, friendlyError(error)); }
   finally { submit.disabled = false; }
 });
-$("#back-login").addEventListener("click", signOut);
+$("#back-login").addEventListener("click", () => signOut());
 $("#change-password-toggle").addEventListener("click", () => {
   const host = $("#password-change-host");
   if (!host) return;
