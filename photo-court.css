@@ -573,6 +573,11 @@
   color: var(--ink);
 }
 #workspace .bc-ai-panel .panel-heading h2 { color: var(--ink); }
+#workspace .bc-ai-panel .panel-heading p,
+#workspace .bc-ai-panel #bc-ai-notice {
+  color: var(--muted);
+  font-size: .875rem;
+}
 #workspace .bc-ai-panel .panel-heading h2::before,
 #workspace .bc-ai-panel .bc-ai-instructions::before { content: none; }
 #workspace .bc-ai-panel .bc-ai-court {
@@ -601,6 +606,14 @@
   border-color: var(--accent);
   font-size: .85rem;
 }
+#workspace .bc-ai-panel .bc-ai-gallery-heading { margin-bottom: 9px; }
+#workspace .bc-ai-panel .bc-ai-gallery-heading h3 { color: var(--ink); font-size: 1rem; }
+#workspace .bc-ai-panel .bc-ai-gallery-heading button {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+  font-size: .8125rem;
+}
 #workspace .bc-ai-panel .bc-ai-photo-card {
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -615,8 +628,18 @@
   color: var(--ink);
 }
 #workspace .bc-ai-panel .bc-ai-comments strong,
-#workspace .bc-ai-panel .bc-ai-comment p { color: var(--ink); }
-#workspace .bc-ai-panel :is(.bc-ai-no-comments, .bc-ai-comment time, .bc-ai-comments-heading span) { color: var(--muted); }
+#workspace .bc-ai-panel .bc-ai-comment p,
+#workspace .bc-ai-panel .bc-ai-photo-preview span { color: var(--ink); font-size: .8125rem; }
+#workspace .bc-ai-panel .bc-ai-comments-list { max-height: 130px; }
+#workspace .bc-ai-panel :is(.bc-ai-no-comments, .bc-ai-comment time, .bc-ai-comments-heading span) {
+  color: var(--muted);
+  font-size: .75rem;
+}
+#workspace .bc-ai-panel .bc-ai-comment-form textarea {
+  min-height: 50px;
+  border-color: var(--line);
+  font-size: .8125rem;
+}
 #workspace .bc-ai-panel .bc-ai-photo-actions button,
 #workspace .bc-ai-panel .bc-ai-comment-form button {
   min-height: 36px;
