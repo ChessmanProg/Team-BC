@@ -9,6 +9,7 @@ const panels = [loginPanel, $("#signup-panel"), $("#recovery-panel")];
 const SUPABASE_URL = "https://asqyegtenygvgwwtazac.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_tTCz-II0_05GRTzjjH1HFQ_SSNt5RZr";
 const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const authRedirectUrl = new URL("./", window.location.href).href;
 
 let activeUser = null;
 let activeMemberships = [];
@@ -184,7 +185,7 @@ $("#google-signin").addEventListener("click", async () => {
   try {
     const { error } = await supabaseClient.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: "https://chessmanprog.github.io/Team-BC/" }
+      options: { redirectTo: authRedirectUrl }
     });
     if (error) throw error;
   } catch (error) {
@@ -217,7 +218,7 @@ $("#signup-form").addEventListener("submit", async (event) => {
   try {
     const { data, error } = await supabaseClient.auth.signUp({
       email: $("#signup-email").value.trim(), password: $("#signup-password").value,
-      options: { emailRedirectTo: "https://chessmanprog.github.io/Team-BC/" }
+      options: { emailRedirectTo: authRedirectUrl }
     });
     if (error) throw error;
     if (data.session) {
@@ -236,7 +237,7 @@ $("#recovery-form").addEventListener("submit", async (event) => {
   const submit = event.currentTarget.querySelector('button[type="submit"]');
   submit.disabled = true; message(notice, "Requesting reset link…");
   try {
-    const { error } = await supabaseClient.auth.resetPasswordForEmail($("#recovery-email").value.trim(), { redirectTo: "https://chessmanprog.github.io/Team-BC/" });
+    const { error } = await supabaseClient.auth.resetPasswordForEmail($("#recovery-email").value.trim(), { redirectTo: authRedirectUrl });
     if (error) throw error;
     message(notice, "If an account exists for that email, a password-reset link will be sent. Check your inbox.");
   } catch (error) { message(notice, friendlyError(error)); }
