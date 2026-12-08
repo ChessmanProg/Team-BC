@@ -1279,6 +1279,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
         <button type="button" class="primary action-button" id="add-comment-template">+ Add ${label}</button>
       </div>
       <p class="notice" id="comment-template-notice" role="status"></p>
+      <p class="sr-only" id="comment-copy-status" role="status" aria-atomic="true"></p>
       <div class="bc-template-deck" role="region" aria-label="${label === "comment" ? "Comment cards" : "Template cards"}" tabindex="0">
         <div class="bc-template-pager" aria-label="Browse ${plural}" role="group" hidden>
           <button type="button" class="small-button" data-deck-step="-1" aria-controls="comment-template-list"><span aria-hidden="true">‹</span> Previous</button>
@@ -1299,10 +1300,19 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
   const list = panel.querySelector("#comment-template-list");
   const formHost = panel.querySelector("#comment-template-form-host");
   const notice = panel.querySelector("#comment-template-notice");
+  const copyStatus = panel.querySelector("#comment-copy-status");
   const search = panel.querySelector("#template-search");
   const categoryFilter = panel.querySelector("#template-category-filter");
+  const copyCat = document.createElement("img");
+  copyCat.className = "bc-template-copy-cat";
+  copyCat.alt = "";
+  copyCat.decoding = "async";
+  copyCat.width = 240;
+  copyCat.height = 240;
+  copyCat.src = "./copy-cat.webp";
   let entries = null;
   let latestLoad = 0;
+  let latestCopy = 0;
   let matching = [];
   let cardIndex = 0;
   let parts = [];
@@ -1420,7 +1430,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
       <div class="bc-template-card-top"><div>
         <h3>${escapeHtml(item.title)}</h3>
         <span class="bc-template-category">${escapeHtml(item.category || "General")}</span>
-      </div></div>
+      </div><div class="bc-template-copy-feedback" aria-hidden="true"></div></div>
       <p class="bc-template-copy"></p>
       <div class="bc-template-actions">
         <button type="button" class="primary action-button" data-copy>Copy comment</button>
@@ -1428,6 +1438,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
       </div>`;
 
     card.querySelector("[data-copy]").addEventListener("click", async () => {
+      const request = ++latestCopy;
       let copied = false;
       try {
         await navigator.clipboard.writeText(item.comment_text);
@@ -1443,7 +1454,24 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
         catch { copied = false; }
         finally { area.remove(); }
       }
-      message(notice, copied ? "Copied “" + item.title + "”." : "Copy failed. Select and copy the comment manually.");
+      if (request !== latestCopy || !panel.isConnected) return;
+      const feedback = card.querySelector(".bc-template-copy-feedback");
+      feedback.replaceChildren();
+      if (!copied) {
+        message(copyStatus, "");
+        message(notice, "Copy failed. Select and copy the comment manually.");
+        return;
+      }
+
+      message(notice, "");
+      message(copyStatus, "Copied “" + item.title + "”.");
+      if (card.isConnected) {
+        const stamp = document.createElement("span");
+        stamp.className = "bc-template-copy-stamp";
+        stamp.textContent = "Copied";
+        feedback.append(stamp);
+        if (copyCat.complete && copyCat.naturalWidth) feedback.append(copyCat.cloneNode());
+      }
     });
 
     if (item.created_by === userId) {
