@@ -220,23 +220,20 @@ if(sidebar&&bottom&&typeof HTMLDialogElement!=="undefined"){
 }
 
 
-/* Infinity Studio: UI enhancement only, uses existing category filter and rendered cards. */
+/* Category shortcuts use the same filter as the compact layout. */
 function infinityStudio(){
  const panel=content.querySelector(".bc-template-panel");if(!panel||panel.dataset.infinityReady)return;
- const filter=panel.querySelector("#template-category-filter"),search=panel.querySelector("#template-search"),list=panel.querySelector("#comment-template-list"),toolbar=panel.querySelector(".bc-template-toolbar");
- if(!filter||!search||!list||!toolbar)return;panel.dataset.infinityReady="true";
- const chips=element("div","infinity-categories");chips.setAttribute("aria-label","Template categories");
- const count=element("p","infinity-count");count.setAttribute("role","status");
- toolbar.before(chips);toolbar.after(count);
+ const filter=panel.querySelector("#template-category-filter"),toolbar=panel.querySelector(".bc-template-toolbar");
+ if(!filter||!toolbar)return;panel.dataset.infinityReady="true";
+ const chips=element("div","infinity-categories");chips.setAttribute("role","group");chips.setAttribute("aria-label","Filter by category");
+ toolbar.before(chips);
  function update(){
   const options=[...filter.options];if(chips.childElementCount!==options.length){
    chips.replaceChildren();options.forEach((o)=>{const b=button("infinity-chip",o.textContent);b.dataset.value=o.value;b.addEventListener("click",()=>{filter.value=o.value;filter.dispatchEvent(new Event("change",{bubbles:true}));});chips.append(b)});
   }
   for(const b of chips.children)b.setAttribute("aria-pressed",String(b.dataset.value===filter.value));
-  const cards=[...list.querySelectorAll(".bc-template-card")];count.textContent=cards.length?cards.length+" matching "+(cards.length===1?"template":"templates"):"";
  }
- const observer=new MutationObserver(update);observer.observe(list,{childList:true});observer.observe(filter,{childList:true});filter.addEventListener("change",update);update();
- const cleanup=new MutationObserver(()=>{if(!panel.isConnected){observer.disconnect();cleanup.disconnect()}});cleanup.observe(content,{childList:true});
+ filter.addEventListener("change",update);update();
 }
 new MutationObserver(infinityStudio).observe(content,{childList:true});infinityStudio();
 

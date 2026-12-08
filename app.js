@@ -1206,6 +1206,39 @@ const bcCommentPages = {
   "bc-ai-comments": { table: "team_bc_ai_comments", heading: "BC AI Comments", label: "comment", sampleLinks: true },
 };
 
+function paginateCommentText(text, fits) {
+  if (fits(text)) return [text];
+  const characters = typeof Intl.Segmenter === "function"
+    ? Array.from(new Intl.Segmenter().segment(text), part => part.segment)
+    : Array.from(text);
+  const pages = [];
+  for (let start = 0; start < characters.length;) {
+    let end = start + 1;
+    let low = end + 1;
+    let high = characters.length;
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2);
+      if (fits(characters.slice(start, middle).join(""))) {
+        end = middle;
+        low = middle + 1;
+      } else {
+        high = middle - 1;
+      }
+    }
+    if (end < characters.length) {
+      const earliestBreak = start + Math.floor((end - start) * 0.75);
+      for (let index = end - 1; index >= earliestBreak; index--) {
+        if (!/\s/u.test(characters[index])) continue;
+        end = index + 1;
+        break;
+      }
+    }
+    pages.push(characters.slice(start, end).join(""));
+    start = end;
+  }
+  return pages;
+}
+
 async function renderBCAIComments(content, { table, heading, label, sampleLinks = false }) {
   const teamKey = activeTeamKey;
   const userId = activeUser.id;
@@ -1239,21 +1272,30 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
   }
 
   content.innerHTML = `
-    <section class="content-panel bc-template-panel">
-      <div class="panel-heading">
-        <div><h2>${heading}</h2><p class="muted">Shared with ${escapeHtml(teamDisplay(activeTeam()))}</p></div>
-        <button type="button" class="primary action-button" id="add-comment-template">+ Add ${label}</button>
-      </div>
+    <section class="content-panel bc-template-panel" aria-label="${heading}">
       <div class="bc-template-toolbar">
         <input id="template-search" type="search" aria-label="Search ${plural}" placeholder="Search ${plural}…">
         <select id="template-category-filter" aria-label="Filter by category"><option value="">All categories</option></select>
+        <button type="button" class="primary action-button" id="add-comment-template">+ Add ${label}</button>
       </div>
-      <div id="comment-template-form-host"></div>
       <p class="notice" id="comment-template-notice" role="status"></p>
-      <div id="comment-template-list"></div>
+      <div class="bc-template-deck" role="region" aria-label="${label === "comment" ? "Comment cards" : "Template cards"}" tabindex="0">
+        <div class="bc-template-pager" aria-label="Browse ${plural}" role="group" hidden>
+          <button type="button" class="small-button" data-deck-step="-1" aria-controls="comment-template-list"><span aria-hidden="true">‹</span> Previous</button>
+          <p class="bc-template-position" role="status" aria-atomic="true"></p>
+          <button type="button" class="small-button" data-deck-step="1" aria-controls="comment-template-list">Next <span aria-hidden="true">›</span></button>
+        </div>
+        <div id="comment-template-list" class="bc-template-stage"></div>
+      </div>
+      <dialog id="comment-template-form-host" class="bc-template-dialog" aria-labelledby="comment-template-form-title"></dialog>
     </section>`;
 
   const panel = content.firstElementChild;
+  const deck = panel.querySelector(".bc-template-deck");
+  const pager = deck.querySelector(".bc-template-pager");
+  const position = deck.querySelector(".bc-template-position");
+  const previous = pager.querySelector('[data-deck-step="-1"]');
+  const next = pager.querySelector('[data-deck-step="1"]');
   const list = panel.querySelector("#comment-template-list");
   const formHost = panel.querySelector("#comment-template-form-host");
   const notice = panel.querySelector("#comment-template-notice");
@@ -1261,6 +1303,11 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
   const categoryFilter = panel.querySelector("#template-category-filter");
   let entries = null;
   let latestLoad = 0;
+  let matching = [];
+  let cardIndex = 0;
+  let parts = [];
+  let partIndex = 0;
+  let pageSize = "";
 
   for (const category of categories) categoryFilter.add(new Option(category, category));
   categoryFilter.value = readCategoryPreference("filter");
@@ -1268,17 +1315,18 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
   async function loadEntries() {
     const request = ++latestLoad;
     entries = null;
+    pager.hidden = true;
     list.innerHTML = `<p class="muted">Loading ${plural}…</p>`;
     try {
       const { data, error } = await supabaseClient.from(table)
         .select(columns).eq("team_key", teamKey)
         .order("created_at", { ascending: false });
-      if (request !== latestLoad) return;
+      if (request !== latestLoad || !panel.isConnected) return;
       if (error) throw error;
       entries = data || [];
       renderList();
     } catch (error) {
-      if (request !== latestLoad) return;
+      if (request !== latestLoad || !panel.isConnected) return;
       list.innerHTML = `<div class="empty-state">Could not load ${plural}. <button type="button" class="small-button">Try again</button></div>`;
       list.querySelector("button").addEventListener("click", loadEntries);
       message(notice, friendlyError(error));
@@ -1287,21 +1335,81 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
 
   function renderList() {
     if (!entries) return;
+    const selected = matching[cardIndex]?.id;
     const query = search.value.trim().toLowerCase();
     const category = categoryFilter.value;
-    const matching = entries.filter((entry) => {
+    matching = entries.filter((entry) => {
       const matchesCategory = !category || entry.category === category;
       const matchesText = !query || [entry.title, entry.category, entry.comment_text]
         .some((value) => String(value || "").toLowerCase().includes(query));
       return matchesCategory && matchesText;
     });
     if (!matching.length) {
+      pager.hidden = true;
       list.innerHTML = entries.length
         ? `<div class="empty-state">No matching ${plural}.</div>`
         : `<div class="empty-state">No ${plural} yet. Add the first ${entryLabel}.</div>`;
       return;
     }
-    list.replaceChildren(...matching.map(renderCard));
+    cardIndex = Math.max(0, matching.findIndex(entry => entry.id === selected));
+    showCard();
+  }
+
+  function drawPart() {
+    list.querySelector(".bc-template-copy").textContent = parts[partIndex];
+    const part = parts.length > 1 ? " · Part " + (partIndex + 1) + " of " + parts.length : "";
+    const cardNumber = label === "comment" ? "Comment " : "Template ";
+    message(position, cardNumber + (cardIndex + 1) + " of " + matching.length + part);
+    previous.setAttribute("aria-disabled", String(cardIndex === 0 && partIndex === 0));
+    next.setAttribute("aria-disabled", String(cardIndex === matching.length - 1 && partIndex === parts.length - 1));
+    previous.setAttribute("aria-label", partIndex > 0 ? "Previous part" : "Previous " + label);
+    next.setAttribute("aria-label", partIndex < parts.length - 1 ? "Next part" : "Next " + label);
+    pager.hidden = false;
+  }
+
+  function fitCard(offset = 0, lastPart = false) {
+    const copy = list.querySelector(".bc-template-copy");
+    const height = copy?.clientHeight;
+    if (!copy || !matching[cardIndex]) return;
+    pageSize = copy.clientWidth + ":" + height;
+    parts = paginateCommentText(matching[cardIndex].comment_text, text => {
+      copy.textContent = text;
+      return !height || copy.scrollHeight <= height;
+    });
+    partIndex = 0;
+    if (lastPart) {
+      partIndex = parts.length - 1;
+    } else {
+      while (partIndex < parts.length - 1 && offset >= parts[partIndex].length) {
+        offset -= parts[partIndex].length;
+        partIndex++;
+      }
+    }
+    drawPart();
+  }
+
+  function showCard(direction = 0) {
+    const card = renderCard(matching[cardIndex]);
+    if (direction) card.dataset.deckDirection = direction > 0 ? "next" : "previous";
+    list.replaceChildren(card);
+    fitCard(0, direction < 0);
+  }
+
+  function turnCard(direction) {
+    if (!entries || !matching.length) return;
+    const nextPart = partIndex + direction;
+    if (parts[nextPart] !== undefined) {
+      partIndex = nextPart;
+      drawPart();
+    } else if (matching[cardIndex + direction]) {
+      cardIndex += direction;
+      showCard(direction);
+    }
+  }
+
+  function refitCard() {
+    const offset = parts.slice(0, partIndex).reduce((length, part) => length + part.length, 0);
+    fitCard(offset);
   }
 
   function renderCard(item) {
@@ -1313,7 +1421,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
         <h3>${escapeHtml(item.title)}</h3>
         <span class="bc-template-category">${escapeHtml(item.category || "General")}</span>
       </div></div>
-      <p class="bc-template-copy">${escapeHtml(item.comment_text)}</p>
+      <p class="bc-template-copy"></p>
       <div class="bc-template-actions">
         <button type="button" class="primary action-button" data-copy>Copy comment</button>
         ${sample ? '<a class="small-button bc-sample-link" href="' + escapeHtml(sample) + '" target="_blank" rel="noopener noreferrer">View sample <span aria-hidden="true">↗</span></a>' : ""}
@@ -1327,6 +1435,8 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
       } catch {
         const area = document.createElement("textarea");
         area.value = item.comment_text;
+        area.style.position = "fixed";
+        area.style.left = "-9999px";
         document.body.appendChild(area);
         area.select();
         try { copied = document.execCommand("copy"); }
@@ -1372,8 +1482,8 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
   function showForm(item) {
     const availableCategories = [...new Set([...categories, item?.category || "General"])];
     formHost.innerHTML = `
-      <form id="comment-template-form" class="record-form bc-template-form">
-        <h3>${item ? "Edit " : "New "}${entryLabel}</h3>
+      <form id="comment-template-form" class="bc-template-form">
+        <h3 id="comment-template-form-title">${item ? "Edit " : "New "}${entryLabel}</h3>
         <div class="form-grid">
           <label>${titleLabel}<input name="title" maxlength="100" required></label>
           <label>Category<select name="category">${availableCategories.map((value) => "<option>" + escapeHtml(value) + "</option>").join("")}</select></label>
@@ -1384,9 +1494,11 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
           <button type="submit" class="primary action-button">Save ${label}</button>
           <button type="button" class="small-button" id="cancel-comment-template">Cancel</button>
         </div>
+        <p class="notice" data-template-form-notice role="status"></p>
       </form>`;
 
     const form = formHost.firstElementChild;
+    const formNotice = form.querySelector("[data-template-form-notice]");
     const categoryInput = form.elements.category;
     if (sampleLinks) form.elements.sample_url.value = item?.sample_url || "";
     if (item) {
@@ -1397,7 +1509,9 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
       categoryInput.value = readCategoryPreference("new") || categoryFilter.value || "General";
       categoryInput.addEventListener("change", () => saveCategoryPreference("new", categoryInput.value));
     }
-    form.querySelector("#cancel-comment-template").addEventListener("click", () => formHost.replaceChildren());
+    formHost.showModal();
+    form.elements.title.focus();
+    form.querySelector("#cancel-comment-template").addEventListener("click", () => formHost.close());
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const submit = form.querySelector('[type="submit"]');
@@ -1407,14 +1521,14 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
         comment_text: form.elements.comment_text.value.trim(),
       };
       if (!payload.title || !payload.comment_text) {
-        message(notice, "Enter a title and comment text.");
+        message(formNotice, "Enter a title and comment text.");
         return;
       }
       if (sampleLinks) {
         const input = form.elements.sample_url;
         const href = httpHref(input.value);
         if (input.value.trim() && !href) {
-          message(notice, "Enter a valid sample photo link.");
+          message(formNotice, "Enter a valid sample photo link.");
           input.focus();
           return;
         }
@@ -1428,15 +1542,16 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
         const { data, error } = await request.select("id").maybeSingle();
         if (error) throw error;
         if (!data) {
+          if (formHost.firstElementChild === form) formHost.close();
           message(notice, "This " + entryLabel + " is no longer available.");
           await loadEntries();
           return;
         }
-        if (formHost.firstElementChild === form) formHost.replaceChildren();
+        if (formHost.firstElementChild === form) formHost.close();
         message(notice, item ? "Changes saved." : "Saved.");
         await loadEntries();
       } catch (error) {
-        message(notice, "Could not save the " + label + ". " + friendlyError(error));
+        message(formNotice, "Could not save the " + label + ". " + friendlyError(error));
       } finally {
         submit.disabled = false;
       }
@@ -1444,12 +1559,43 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
   }
 
   panel.querySelector("#add-comment-template").addEventListener("click", () => showForm());
+  previous.addEventListener("click", () => turnCard(-1));
+  next.addEventListener("click", () => turnCard(1));
+  deck.addEventListener("keydown", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    turnCard(event.key === "ArrowLeft" ? -1 : 1);
+  });
+  let touchStart = null;
+  list.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "touch" || !event.isPrimary || event.target.closest("button, a")) return;
+    touchStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  });
+  list.addEventListener("pointercancel", () => { touchStart = null; });
+  list.addEventListener("pointerup", event => {
+    if (!touchStart || touchStart.id !== event.pointerId) return;
+    const x = event.clientX - touchStart.x;
+    const y = event.clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.4) turnCard(x < 0 ? 1 : -1);
+  });
+  const resize = new ResizeObserver(() => {
+    if (!panel.isConnected) {
+      resize.disconnect();
+      return;
+    }
+    const copy = list.querySelector(".bc-template-copy");
+    if (copy?.clientHeight && copy.clientWidth + ":" + copy.clientHeight !== pageSize) refitCard();
+  });
+  resize.observe(list);
   search.addEventListener("input", renderList);
   categoryFilter.addEventListener("change", () => {
     saveCategoryPreference("filter", categoryFilter.value);
     renderList();
   });
   await loadEntries();
+  document.fonts?.ready.then(() => { if (panel.isConnected) refitCard(); });
 }
 async function renderTeamRequests(content) {
   if (!canManageActiveTeam()) throw new Error("Only this team's admins can review requests.");

@@ -553,11 +553,93 @@
   .bc-quicklink-menu-panel button { min-height: 44px; }
   .bc-quicklink-manageable .bc-quicklink-stub { padding-inline-end: 53px; }
 }
-.bc-template-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(134px, 220px); gap: 8px; margin: 10px 0; }
-.bc-template-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bc-template-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(126px, 190px) auto;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.bc-template-toolbar :is(input, select) { min-width: 0; }
+.infinity-categories { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+.bc-template-pager {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.bc-template-pager button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.bc-template-pager button span { font-size: 1.3rem; line-height: 1; }
+.bc-template-pager button[aria-disabled="true"] { opacity: .45; cursor: default; transform: none; }
+.bc-template-position {
+  margin: 0;
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+.bc-template-stage { padding: 2px 7px 9px 0; touch-action: pan-y; }
+.bc-template-stage > .bc-template-card {
+  padding: clamp(14px, 2.5vw, 22px);
+  border-radius: 9px 15px 10px 7px;
+  background: var(--paper-grain), var(--surface);
+  box-shadow: 3px 4px 0 var(--mint), 3px 5px 0 var(--line), 6px 8px 0 var(--peach), 6px 9px 0 var(--line);
+}
+.bc-template-stage h3 { margin: 0 0 6px; font: 700 clamp(1.12rem, 2.4vw, 1.5rem)/1.18 var(--heading); }
+.bc-template-copy {
+  block-size: clamp(5.5rem, 20dvh, 11rem);
+  margin: 10px 0;
+  padding-block: 2px;
+  overflow: hidden;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .bc-template-category { background: var(--accent-soft); color: var(--accent-strong); }
-.infinity-categories { display: flex; flex-wrap: wrap; gap: 5px; }
-.infinity-count:empty { display: none; }
+.bc-template-dialog {
+  width: min(610px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  padding: clamp(17px, 3vw, 25px);
+  border: 1px solid var(--line);
+  border-radius: 9px 14px 10px 7px;
+  background: var(--paper-grain), var(--surface);
+  color: var(--ink);
+  box-shadow: var(--panel-shadow);
+}
+.bc-template-dialog::backdrop { background: #30292080; }
+.bc-template-form h3 { margin: 0 0 14px; }
+.bc-template-form :is(input, select, textarea) { min-width: 0; }
+.bc-template-form textarea { resize: vertical; }
+
+@keyframes comment-card-turn {
+  from { opacity: .6; transform: translateX(var(--card-deal-offset)) rotate(var(--card-deal-angle)); }
+  to { opacity: 1; transform: none; }
+}
+.bc-template-card[data-deck-direction="next"] { --card-deal-offset: 12px; --card-deal-angle: .7deg; }
+.bc-template-card[data-deck-direction="previous"] { --card-deal-offset: -12px; --card-deal-angle: -.7deg; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) .bc-template-card[data-deck-direction] {
+    animation: comment-card-turn .2s ease-out;
+  }
+}
+@media (min-width: 761px) and (min-height: 701px) {
+  .bc-template-panel[data-infinity-ready="true"] .bc-template-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
+  .bc-template-panel[data-infinity-ready="true"] #template-category-filter { display: none; }
+}
+@media (max-width: 760px), (max-height: 700px) {
+  .bc-template-panel .infinity-categories { display: none; }
+  .bc-template-copy { block-size: clamp(5rem, 16dvh, 9rem); }
+}
 
 /* Workspace find and map */
 #nexus-command-dialog, .quantum-dialog {
@@ -658,7 +740,9 @@ html[data-nexus-focus="on"] .bc-overview-lower { grid-template-columns: minmax(0
 }
 @media (max-width: 560px) {
   .bc-overview-kpis, .bc-agent-summary, .bc-ic-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bc-overview-lower, .bc-quicklinks-groups, .bc-template-toolbar, .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .bc-overview-lower, .bc-quicklinks-groups, .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .bc-template-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
+  .bc-template-toolbar #template-search { grid-column: 1 / -1; }
   .bc-template-toolbar :is(input, select) { width: 100%; }
   .bc-coaching-day span { font-size: .65rem; }
   .bc-ic-date-range { width: 100%; }
