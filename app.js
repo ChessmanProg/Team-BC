@@ -397,6 +397,7 @@ const pageInfo = {
   "bc-ai": ["Photo Court", "Shoot your photo into the hoop to upload it."],
   "bc-ai-comment-template": ["Comment Templates", "Create, organize, and copy your team comment templates."],
   "bc-ai-comments": ["BC AI Comments", "Save, organize, and copy your team’s comments."],
+  "irr-bc-markdowns": ["IRR/BC Markdowns", ""],
   "official-brand-website": ["Official Brand Website", "Find the official website for a brand your team has saved."],
   "team-requests": ["Team requests", "Review requests to join this team."]
 };
@@ -1270,7 +1271,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
   const entryLabel = label === "template" ? "comment template" : "comment";
   const titleLabel = label === "template" ? "Template title" : "Comment title";
   const categories = bcReviewCategories;
-  const columns = "id,title,category,comment_text,created_by" + (sampleLinks ? ",sample_url" : "");
+  const columns = "id,title,category,comment_text,created_by" + (sampleLinks ? ",sample_url,additional_sample_urls" : "");
   const preferenceKey = "teamBcCommentCategory:" + userId + ":" + teamKey + ":" + table + ":";
 
   function readCategoryPreference(setting) {
@@ -1457,8 +1458,28 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
     fitCard(offset);
   }
 
+  function savedSampleLinks(item) {
+    const urls = [item?.sample_url, ...(item?.additional_sample_urls || [])];
+    return [...new Set(urls.map(httpHref).filter(Boolean))];
+  }
+
+  function sampleLinkMarkup(item) {
+    if (!sampleLinks) return "";
+    const links = savedSampleLinks(item);
+    if (!links.length) return "";
+    if (links.length === 1) {
+      return '<a class="small-button bc-sample-link" href="' + escapeHtml(links[0]) + '" target="_blank" rel="noopener noreferrer">View sample <span aria-hidden="true">↗</span></a>';
+    }
+    return `
+      <details class="bc-comment-links">
+        <summary class="small-button">View links (${links.length})</summary>
+        <ol class="bc-comment-link-list">
+          ${links.map(url => '<li><a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(url.replace(/^https?:\/\//, "")) + ' <span aria-hidden="true">↗</span></a></li>').join("")}
+        </ol>
+      </details>`;
+  }
+
   function renderCard(item) {
-    const sample = sampleLinks ? httpHref(item.sample_url) : "";
     const card = document.createElement("article");
     card.className = "bc-template-card";
     card.innerHTML = `
@@ -1469,7 +1490,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
       <p class="bc-template-copy"></p>
       <div class="bc-template-actions">
         <button type="button" class="primary action-button" data-copy>Copy comment</button>
-        ${sample ? '<a class="small-button bc-sample-link" href="' + escapeHtml(sample) + '" target="_blank" rel="noopener noreferrer">View sample <span aria-hidden="true">↗</span></a>' : ""}
+        ${sampleLinkMarkup(item)}
         <label class="bc-template-part-control" hidden>Part
           <select data-comment-part aria-label="${label === "comment" ? "Comment" : "Template"} part"></select>
         </label>
@@ -1553,7 +1574,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
           <label>${titleLabel}<input name="title" maxlength="100" required></label>
           <label>Category<select name="category">${availableCategories.map((value) => "<option>" + escapeHtml(value) + "</option>").join("")}</select></label>
           <label class="bc-template-full">Comment text<textarea name="comment_text" rows="5" maxlength="3000" required placeholder="Write the comment you want to reuse…"></textarea></label>
-          ${sampleLinks ? '<label class="bc-template-full">Sample photo link (optional)<input name="sample_url" type="text" inputmode="url" placeholder="https://snipboard.io/…"></label>' : ""}
+          ${sampleLinks ? '<label class="bc-template-full">Links (optional)<textarea name="sample_links" rows="3" spellcheck="false" autocapitalize="off" placeholder="Paste one link per line"></textarea></label>' : ""}
         </div>
         <div class="form-actions">
           <button type="submit" class="primary action-button">Save ${label}</button>
@@ -1565,7 +1586,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
     const form = formHost.firstElementChild;
     const formNotice = form.querySelector("[data-template-form-notice]");
     const categoryInput = form.elements.category;
-    if (sampleLinks) form.elements.sample_url.value = item?.sample_url || "";
+    if (sampleLinks) form.elements.sample_links.value = savedSampleLinks(item).join("\n");
     if (item) {
       form.elements.title.value = item.title;
       categoryInput.value = item.category || "General";
@@ -1590,14 +1611,16 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
         return;
       }
       if (sampleLinks) {
-        const input = form.elements.sample_url;
-        const href = httpHref(input.value);
-        if (input.value.trim() && !href) {
-          message(formNotice, "Enter a valid sample photo link.");
+        const input = form.elements.sample_links;
+        const urls = input.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(httpHref);
+        if (urls.some(url => !url)) {
+          message(formNotice, "Enter valid website links, one per line.");
           input.focus();
           return;
         }
-        payload.sample_url = href || null;
+        const [first = null, ...additional] = new Set(urls);
+        payload.sample_url = first;
+        payload.additional_sample_urls = additional;
       }
       submit.disabled = true;
       try {
@@ -1824,6 +1847,7 @@ async function renderPage(page) {
     else if (page === "quick-links") await renderQuickLinksPage(content);
     else if (page === "bc-ai") await renderBCAIPage(content);
     else if (Object.hasOwn(bcCommentPages, page)) await renderBCAIComments(content, bcCommentPages[page]);
+    else if (page === "irr-bc-markdowns") content.innerHTML = '<section class="content-panel"><p class="muted">No markdown entries yet.</p></section>';
     else if (page === "official-brand-website") renderOfficialBrandWebsite(content);
     else if (page === "team-requests") await renderTeamRequests(content);
     else await renderRecordsPage(page, content);

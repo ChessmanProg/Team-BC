@@ -904,6 +904,28 @@ html[data-nexus-focus="on"] .bc-overview-lower { grid-template-columns: minmax(0
 
 /* Comment sample links and official brand websites */
 .bc-sample-link { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
+.bc-template-actions { position: relative; }
+.bc-comment-links summary { cursor: pointer; list-style: none; }
+.bc-comment-links summary::-webkit-details-marker { display: none; }
+.bc-comment-links[open] summary { background: var(--accent-soft); color: var(--accent-strong); }
+.bc-comment-link-list {
+  position: absolute;
+  z-index: 3;
+  inset: calc(100% + 6px) 0 auto;
+  max-inline-size: min(100%, 22rem);
+  max-block-size: 13rem;
+  margin: 0;
+  padding: 9px 12px 9px 30px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--panel-shadow);
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+.bc-comment-link-list li + li { margin-top: 6px; }
 .bc-brand-directory { padding-bottom: 22px; }
 .bc-brand-toolbar {
   display: flex;

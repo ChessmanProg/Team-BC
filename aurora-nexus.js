@@ -13,6 +13,7 @@ const icons={
  "quick-links":'<path d="M10 13a4 4 0 0 0 6 .5l4-4a4 4 0 0 0-5.7-5.7l-2.1 2.1M14 11a4 4 0 0 0-6-.5l-4 4a4 4 0 0 0 5.7 5.7l2.1-2.1"/>',
  "bc-ai":'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6a9 9 0 0 1 0 12.8m12.8-12.8a9 9 0 0 0 0 12.8"/>',
  "bc-ai-comment-template":'<path d="M4 5h16v12H9l-5 4zM8 9h8m-8 4h5"/>',
+ "irr-bc-markdowns":'<path d="M3 4h7l10 10-6 6L3 9zM7 7h.01"/>',
  "official-brand-website":'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
  "team-requests":'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/>',
  search:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
@@ -194,7 +195,7 @@ if(sidebar&&bottom&&typeof HTMLDialogElement!=="undefined"){
  const exit=button("quantum-close","Close");exit.addEventListener("click",()=>orbitDialog.close());heading.append(exit);
  const ring=element("div","quantum-ring"), center=element("div","quantum-center","BC");center.setAttribute("aria-hidden","true");
  const account=element("div","quantum-account");orbitDialog.append(heading,ring,account);document.body.append(orbitDialog);
- const labels={overview:"Overview",agents:"Agents",coaching:"Coaching","ic-logs":"IC Logs","quick-links":"Links","bc-ai":"Photos","bc-ai-comment-template":"Templates","official-brand-website":"Brand Sites","team-requests":"Team"};
+ const labels={overview:"Overview",agents:"Agents",coaching:"Coaching","ic-logs":"IC Logs","quick-links":"Links","bc-ai":"Photos","bc-ai-comment-template":"Templates","irr-bc-markdowns":"IRR/BC","official-brand-website":"Brand Sites","team-requests":"Team"};
  function drawOrbit(){
   ring.replaceChildren(center);account.replaceChildren();
   const available=navButtons();
