@@ -1847,7 +1847,7 @@ async function renderPage(page) {
     else if (page === "quick-links") await renderQuickLinksPage(content);
     else if (page === "bc-ai") await renderBCAIPage(content);
     else if (Object.hasOwn(bcCommentPages, page)) await renderBCAIComments(content, bcCommentPages[page]);
-    else if (page === "irr-bc-markdowns") content.innerHTML = '<section class="content-panel"><p class="muted">No markdown entries yet.</p></section>';
+    else if (page === "irr-bc-markdowns") renderMarkdownsPage(content);
     else if (page === "official-brand-website") renderOfficialBrandWebsite(content);
     else if (page === "team-requests") await renderTeamRequests(content);
     else await renderRecordsPage(page, content);
