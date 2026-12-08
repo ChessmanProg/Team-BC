@@ -1280,23 +1280,25 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
       </div>
       <p class="notice" id="comment-template-notice" role="status"></p>
       <p class="sr-only" id="comment-copy-status" role="status" aria-atomic="true"></p>
-      <div class="bc-template-deck" role="region" aria-label="${label === "comment" ? "Comment cards" : "Template cards"}" tabindex="0">
-        <div class="bc-template-pager" aria-label="Browse ${plural}" role="group" hidden>
-          <button type="button" class="small-button" data-deck-step="-1" aria-controls="comment-template-list"><span aria-hidden="true">‹</span> Previous</button>
-          <p class="bc-template-position" role="status" aria-atomic="true"></p>
-          <button type="button" class="small-button" data-deck-step="1" aria-controls="comment-template-list">Next <span aria-hidden="true">›</span></button>
-        </div>
-        <div id="comment-template-list" class="bc-template-stage"></div>
+      <div class="bc-template-browser">
+        <section class="bc-template-index" aria-labelledby="comment-index-title" hidden>
+          <div class="bc-template-index-head">
+            <h2 id="comment-index-title">Choose a ${label}</h2>
+            <label class="bc-template-page-control" hidden>Page
+              <select id="comment-index-page" aria-label="${label === "comment" ? "Comment" : "Template"} results page"></select>
+            </label>
+          </div>
+          <ul class="bc-template-titles"></ul>
+        </section>
+        <div id="comment-template-list" class="bc-template-stage" role="region" aria-label="Selected ${label}"></div>
       </div>
       <dialog id="comment-template-form-host" class="bc-template-dialog" aria-labelledby="comment-template-form-title"></dialog>
     </section>`;
 
   const panel = content.firstElementChild;
-  const deck = panel.querySelector(".bc-template-deck");
-  const pager = deck.querySelector(".bc-template-pager");
-  const position = deck.querySelector(".bc-template-position");
-  const previous = pager.querySelector('[data-deck-step="-1"]');
-  const next = pager.querySelector('[data-deck-step="1"]');
+  const indexPanel = panel.querySelector(".bc-template-index");
+  const titleList = panel.querySelector(".bc-template-titles");
+  const indexPage = panel.querySelector("#comment-index-page");
   const list = panel.querySelector("#comment-template-list");
   const formHost = panel.querySelector("#comment-template-form-host");
   const notice = panel.querySelector("#comment-template-notice");
@@ -1314,7 +1316,8 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
   let latestLoad = 0;
   let latestCopy = 0;
   let matching = [];
-  let cardIndex = 0;
+  let selected = null;
+  const titlesPerPage = 4;
   let parts = [];
   let partIndex = 0;
   let pageSize = "";
@@ -1325,7 +1328,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
   async function loadEntries() {
     const request = ++latestLoad;
     entries = null;
-    pager.hidden = true;
+    indexPanel.hidden = true;
     list.innerHTML = `<p class="muted">Loading ${plural}…</p>`;
     try {
       const { data, error } = await supabaseClient.from(table)
@@ -1345,7 +1348,6 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
 
   function renderList() {
     if (!entries) return;
-    const selected = matching[cardIndex]?.id;
     const query = search.value.trim().toLowerCase();
     const category = categoryFilter.value;
     matching = entries.filter((entry) => {
@@ -1355,66 +1357,80 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
       return matchesCategory && matchesText;
     });
     if (!matching.length) {
-      pager.hidden = true;
+      selected = null;
+      indexPanel.hidden = true;
       list.innerHTML = entries.length
         ? `<div class="empty-state">No matching ${plural}.</div>`
         : `<div class="empty-state">No ${plural} yet. Add the first ${entryLabel}.</div>`;
       return;
     }
-    cardIndex = Math.max(0, matching.findIndex(entry => entry.id === selected));
+    selected = matching.find(entry => entry.id === selected?.id) || matching[0];
+    const pageCount = Math.ceil(matching.length / titlesPerPage);
+    indexPage.replaceChildren(...Array.from({ length: pageCount }, (_, index) =>
+      new Option((index + 1) + " of " + pageCount, String(index))
+    ));
+    indexPage.value = String(Math.floor(matching.indexOf(selected) / titlesPerPage));
+    indexPage.parentElement.hidden = pageCount < 2;
+    indexPanel.hidden = false;
+    drawTitles();
     showCard();
+  }
+
+  function drawTitles() {
+    const first = Number(indexPage.value) * titlesPerPage;
+    const titles = matching.slice(first, first + titlesPerPage).map(entry => {
+      const row = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.title = entry.title;
+      button.setAttribute("aria-controls", "comment-template-list");
+      button.setAttribute("aria-pressed", String(entry === selected));
+      const title = document.createElement("span");
+      title.textContent = entry.title;
+      button.append(title);
+      button.addEventListener("click", () => {
+        if (entry === selected) return;
+        selected = entry;
+        titleList.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+        button.setAttribute("aria-pressed", "true");
+        showCard();
+      });
+      row.append(button);
+      return row;
+    });
+    titleList.replaceChildren(...titles);
   }
 
   function drawPart() {
     list.querySelector(".bc-template-copy").textContent = parts[partIndex];
-    const part = parts.length > 1 ? " · Part " + (partIndex + 1) + " of " + parts.length : "";
-    const cardNumber = label === "comment" ? "Comment " : "Template ";
-    message(position, cardNumber + (cardIndex + 1) + " of " + matching.length + part);
-    previous.setAttribute("aria-disabled", String(cardIndex === 0 && partIndex === 0));
-    next.setAttribute("aria-disabled", String(cardIndex === matching.length - 1 && partIndex === parts.length - 1));
-    previous.setAttribute("aria-label", partIndex > 0 ? "Previous part" : "Previous " + label);
-    next.setAttribute("aria-label", partIndex < parts.length - 1 ? "Next part" : "Next " + label);
-    pager.hidden = false;
+    list.querySelector("[data-comment-part]").value = String(partIndex);
   }
 
-  function fitCard(offset = 0, lastPart = false) {
+  function fitCard(offset = 0) {
     const copy = list.querySelector(".bc-template-copy");
     const height = copy?.clientHeight;
-    if (!copy || !matching[cardIndex]) return;
+    if (!copy || !selected) return;
     pageSize = copy.clientWidth + ":" + height;
-    parts = paginateCommentText(matching[cardIndex].comment_text, text => {
+    parts = paginateCommentText(selected.comment_text, text => {
       copy.textContent = text;
       return !height || copy.scrollHeight <= height;
     });
     partIndex = 0;
-    if (lastPart) {
-      partIndex = parts.length - 1;
-    } else {
-      while (partIndex < parts.length - 1 && offset >= parts[partIndex].length) {
-        offset -= parts[partIndex].length;
-        partIndex++;
-      }
+    while (partIndex < parts.length - 1 && offset >= parts[partIndex].length) {
+      offset -= parts[partIndex].length;
+      partIndex++;
     }
+    const partPicker = list.querySelector("[data-comment-part]");
+    partPicker.replaceChildren(...parts.map((_, index) =>
+      new Option((index + 1) + " of " + parts.length, String(index))
+    ));
+    partPicker.parentElement.hidden = parts.length < 2;
     drawPart();
   }
 
-  function showCard(direction = 0) {
-    const card = renderCard(matching[cardIndex]);
-    if (direction) card.dataset.deckDirection = direction > 0 ? "next" : "previous";
-    list.replaceChildren(card);
-    fitCard(0, direction < 0);
-  }
-
-  function turnCard(direction) {
-    if (!entries || !matching.length) return;
-    const nextPart = partIndex + direction;
-    if (parts[nextPart] !== undefined) {
-      partIndex = nextPart;
-      drawPart();
-    } else if (matching[cardIndex + direction]) {
-      cardIndex += direction;
-      showCard(direction);
-    }
+  function showCard() {
+    list.replaceChildren(renderCard(selected));
+    fitCard();
   }
 
   function refitCard() {
@@ -1435,8 +1451,16 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
       <div class="bc-template-actions">
         <button type="button" class="primary action-button" data-copy>Copy comment</button>
         ${sample ? '<a class="small-button bc-sample-link" href="' + escapeHtml(sample) + '" target="_blank" rel="noopener noreferrer">View sample <span aria-hidden="true">↗</span></a>' : ""}
+        <label class="bc-template-page-control bc-template-part-control" hidden>Part
+          <select data-comment-part aria-label="${label === "comment" ? "Comment" : "Template"} part"></select>
+        </label>
       </div>`;
 
+    const partPicker = card.querySelector("[data-comment-part]");
+    partPicker.addEventListener("change", () => {
+      partIndex = Number(partPicker.value);
+      drawPart();
+    });
     card.querySelector("[data-copy]").addEventListener("click", async () => {
       const request = ++latestCopy;
       let copied = false;
@@ -1587,27 +1611,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
   }
 
   panel.querySelector("#add-comment-template").addEventListener("click", () => showForm());
-  previous.addEventListener("click", () => turnCard(-1));
-  next.addEventListener("click", () => turnCard(1));
-  deck.addEventListener("keydown", event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
-    event.preventDefault();
-    turnCard(event.key === "ArrowLeft" ? -1 : 1);
-  });
-  let touchStart = null;
-  list.addEventListener("pointerdown", event => {
-    if (event.pointerType !== "touch" || !event.isPrimary || event.target.closest("button, a")) return;
-    touchStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  });
-  list.addEventListener("pointercancel", () => { touchStart = null; });
-  list.addEventListener("pointerup", event => {
-    if (!touchStart || touchStart.id !== event.pointerId) return;
-    const x = event.clientX - touchStart.x;
-    const y = event.clientY - touchStart.y;
-    touchStart = null;
-    if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.4) turnCard(x < 0 ? 1 : -1);
-  });
+  indexPage.addEventListener("change", drawTitles);
   const resize = new ResizeObserver(() => {
     if (!panel.isConnected) {
       resize.disconnect();

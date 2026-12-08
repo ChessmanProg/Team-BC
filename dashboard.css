@@ -562,33 +562,75 @@
 }
 .bc-template-toolbar :is(input, select) { min-width: 0; }
 .infinity-categories { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
-.bc-template-pager {
+.bc-template-browser {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
+  grid-template-columns: minmax(190px, .85fr) minmax(0, 1.8fr);
+  align-items: start;
+  gap: clamp(12px, 2vw, 20px);
+  margin-top: 14px;
 }
-.bc-template-pager button {
+.bc-template-browser:has(.bc-template-index[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.bc-template-index {
+  min-width: 0;
+  padding: clamp(12px, 1.7vw, 17px);
+  border: 1px solid var(--line);
+  border-radius: 10px 15px 9px 7px;
+  background: var(--paper-grain), var(--canvas);
+  box-shadow: var(--shadow);
+}
+.bc-template-index-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 44px;
-  background: var(--accent-soft);
-  color: var(--accent-strong);
+  justify-content: space-between;
+  gap: 7px 10px;
+  margin-bottom: 12px;
 }
-.bc-template-pager button span { font-size: 1.3rem; line-height: 1; }
-.bc-template-pager button[aria-disabled="true"] { opacity: .45; cursor: default; transform: none; }
-.bc-template-position {
-  margin: 0;
+.bc-template-index-head h2 { margin: 0; font-size: 1.1rem; }
+.bc-template-page-control {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 6px;
   color: var(--muted);
   font-size: .82rem;
   font-weight: 700;
-  line-height: 1.3;
-  text-align: center;
 }
-.bc-template-stage { padding: 2px 7px 9px 0; touch-action: pan-y; }
+.bc-template-page-control select { min-height: 35px; padding: 5px 7px; background: var(--surface); }
+.bc-template-part-control { margin-inline-start: auto; }
+.bc-template-titles { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bc-template-titles li { min-width: 0; }
+.bc-template-titles button {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--line);
+  border-radius: 6px 11px 8px 5px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: start;
+}
+.bc-template-titles button span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.bc-template-titles button:hover { border-color: var(--accent); }
+.bc-template-titles button[aria-pressed="true"] {
+  border-color: var(--mint);
+  border-inline-start-color: var(--accent);
+  background: var(--paper-grain), var(--mint);
+  color: var(--mint-ink);
+}
+.bc-template-stage { min-width: 0; padding: 2px 7px 9px 0; }
 .bc-template-stage > .bc-template-card {
   padding: clamp(14px, 2.5vw, 22px);
   border-radius: 9px 15px 10px 7px;
@@ -656,12 +698,6 @@
 .bc-template-form :is(input, select, textarea) { min-width: 0; }
 .bc-template-form textarea { resize: vertical; }
 
-@keyframes comment-card-turn {
-  from { opacity: .6; transform: translateX(var(--card-deal-offset)) rotate(var(--card-deal-angle)); }
-  to { opacity: 1; transform: none; }
-}
-.bc-template-card[data-deck-direction="next"] { --card-deal-offset: 12px; --card-deal-angle: .7deg; }
-.bc-template-card[data-deck-direction="previous"] { --card-deal-offset: -12px; --card-deal-angle: -.7deg; }
 @keyframes copy-cat-stamp {
   0% { opacity: 0; transform: translate(9px, 16px) rotate(12deg) scale(.6); }
   19% { opacity: 1; transform: translate(4px, -3px) rotate(8deg) scale(.87); }
@@ -677,9 +713,6 @@
   100% { opacity: 1; transform: rotate(-11deg) scale(1); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) .bc-template-card[data-deck-direction] {
-    animation: comment-card-turn .2s ease-out;
-  }
   html[data-bc-motion="on"]:not([data-nexus-focus="on"]) .bc-template-copy-cat {
     display: block;
     animation: copy-cat-stamp 1s ease-out both;
@@ -695,6 +728,10 @@
 @media (max-width: 760px), (max-height: 700px) {
   .bc-template-panel .infinity-categories { display: none; }
   .bc-template-copy { block-size: clamp(5rem, 16dvh, 9rem); }
+}
+@media (max-width: 760px) {
+  .bc-template-browser { grid-template-columns: minmax(0, 1fr); }
+  .bc-template-titles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Workspace find and map */
