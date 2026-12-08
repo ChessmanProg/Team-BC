@@ -49,6 +49,30 @@ function friendlyError(error) {
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 }
+async function copyWorkspaceText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const previousFocus = document.activeElement;
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.readOnly = true;
+    area.style.position = "fixed";
+    area.style.top = "0";
+    area.style.left = "-9999px";
+    document.body.append(area);
+    try {
+      area.select();
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    } finally {
+      area.remove();
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+    }
+  }
+}
 function httpHref(value) {
   const raw = String(value || "").trim();
   if (!raw) return "";
@@ -1282,12 +1306,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
       <p class="sr-only" id="comment-copy-status" role="status" aria-atomic="true"></p>
       <div class="bc-template-browser">
         <section class="bc-template-index" aria-labelledby="comment-index-title" hidden>
-          <div class="bc-template-index-head">
-            <h2 id="comment-index-title">Choose a ${label}</h2>
-            <label class="bc-template-page-control" hidden>Page
-              <select id="comment-index-page" aria-label="${label === "comment" ? "Comment" : "Template"} results page"></select>
-            </label>
-          </div>
+          <h2 id="comment-index-title">Choose a ${label}</h2>
           <ul class="bc-template-titles"></ul>
         </section>
         <div id="comment-template-list" class="bc-template-stage" role="region" aria-label="Selected ${label}"></div>
@@ -1298,7 +1317,6 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
   const panel = content.firstElementChild;
   const indexPanel = panel.querySelector(".bc-template-index");
   const titleList = panel.querySelector(".bc-template-titles");
-  const indexPage = panel.querySelector("#comment-index-page");
   const list = panel.querySelector("#comment-template-list");
   const formHost = panel.querySelector("#comment-template-form-host");
   const notice = panel.querySelector("#comment-template-notice");
@@ -1317,7 +1335,6 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
   let latestCopy = 0;
   let matching = [];
   let selected = null;
-  const titlesPerPage = 4;
   let parts = [];
   let partIndex = 0;
   let pageSize = "";
@@ -1359,26 +1376,20 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
     if (!matching.length) {
       selected = null;
       indexPanel.hidden = true;
+      titleList.replaceChildren();
       list.innerHTML = entries.length
         ? `<div class="empty-state">No matching ${plural}.</div>`
         : `<div class="empty-state">No ${plural} yet. Add the first ${entryLabel}.</div>`;
       return;
     }
     selected = matching.find(entry => entry.id === selected?.id) || matching[0];
-    const pageCount = Math.ceil(matching.length / titlesPerPage);
-    indexPage.replaceChildren(...Array.from({ length: pageCount }, (_, index) =>
-      new Option((index + 1) + " of " + pageCount, String(index))
-    ));
-    indexPage.value = String(Math.floor(matching.indexOf(selected) / titlesPerPage));
-    indexPage.parentElement.hidden = pageCount < 2;
     indexPanel.hidden = false;
     drawTitles();
     showCard();
   }
 
   function drawTitles() {
-    const first = Number(indexPage.value) * titlesPerPage;
-    const titles = matching.slice(first, first + titlesPerPage).map(entry => {
+    const titles = matching.map(entry => {
       const row = document.createElement("li");
       const button = document.createElement("button");
       button.type = "button";
@@ -1399,6 +1410,14 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
       return row;
     });
     titleList.replaceChildren(...titles);
+    const selection = titleList.querySelector('[aria-pressed="true"]');
+    const visible = titleList.getBoundingClientRect();
+    const row = selection.getBoundingClientRect();
+    if (row.top < visible.top) {
+      titleList.scrollTop += row.top - visible.top - 3;
+    } else if (row.bottom > visible.bottom) {
+      titleList.scrollTop += row.bottom - visible.bottom + 3;
+    }
   }
 
   function drawPart() {
@@ -1451,7 +1470,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
       <div class="bc-template-actions">
         <button type="button" class="primary action-button" data-copy>Copy comment</button>
         ${sample ? '<a class="small-button bc-sample-link" href="' + escapeHtml(sample) + '" target="_blank" rel="noopener noreferrer">View sample <span aria-hidden="true">↗</span></a>' : ""}
-        <label class="bc-template-page-control bc-template-part-control" hidden>Part
+        <label class="bc-template-part-control" hidden>Part
           <select data-comment-part aria-label="${label === "comment" ? "Comment" : "Template"} part"></select>
         </label>
       </div>`;
@@ -1463,21 +1482,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
     });
     card.querySelector("[data-copy]").addEventListener("click", async () => {
       const request = ++latestCopy;
-      let copied = false;
-      try {
-        await navigator.clipboard.writeText(item.comment_text);
-        copied = true;
-      } catch {
-        const area = document.createElement("textarea");
-        area.value = item.comment_text;
-        area.style.position = "fixed";
-        area.style.left = "-9999px";
-        document.body.appendChild(area);
-        area.select();
-        try { copied = document.execCommand("copy"); }
-        catch { copied = false; }
-        finally { area.remove(); }
-      }
+      const copied = await copyWorkspaceText(item.comment_text);
       if (request !== latestCopy || !panel.isConnected) return;
       const feedback = card.querySelector(".bc-template-copy-feedback");
       feedback.replaceChildren();
@@ -1619,7 +1624,6 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
   }
 
   panel.querySelector("#add-comment-template").addEventListener("click", () => showForm());
-  indexPage.addEventListener("change", drawTitles);
   const resize = new ResizeObserver(() => {
     if (!panel.isConnected) {
       resize.disconnect();

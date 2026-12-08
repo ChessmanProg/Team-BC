@@ -22,6 +22,7 @@ function renderOfficialBrandWebsite(content) {
         ${canManage ? '<button type="button" class="primary action-button" data-add-brand>+ Add website</button>' : ""}
       </div>
       <p class="notice" data-brand-notice role="status"></p>
+      <p class="sr-only" data-brand-copy-status role="status" aria-atomic="true"></p>
       <div class="bc-brand-layout">
         <div class="bc-brand-list" role="group" aria-label="Brand results"></div>
         <section class="bc-brand-details" id="bc-brand-details" aria-label="Brand details" hidden></section>
@@ -33,6 +34,7 @@ function renderOfficialBrandWebsite(content) {
   const search = panel.querySelector('input[type="search"]');
   const category = panel.querySelector("select");
   const notice = panel.querySelector("[data-brand-notice]");
+  const copyStatus = panel.querySelector("[data-brand-copy-status]");
   const list = panel.querySelector(".bc-brand-list");
   const details = panel.querySelector(".bc-brand-details");
   const dialog = panel.querySelector("dialog");
@@ -130,8 +132,9 @@ function renderOfficialBrandWebsite(content) {
       </header>
       <dl>
         <div><dt>Product category</dt><dd>${escapeHtml(brand.product_category)}</dd></div>
-        <div><dt>Official website</dt><dd>${website
+        <div><dt>Official website</dt><dd class="bc-brand-website">${website
           ? '<a href="' + escapeHtml(website) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(website.replace(/^https?:\/\//, "").replace(/\/$/, "")) + ' <span aria-hidden="true">↗</span></a>'
+            + '<button type="button" class="small-button bc-brand-copy" data-copy-website>Copy link</button>'
           : "Website unavailable"}</dd></div>
         <div><dt>Last updated</dt><dd><time datetime="${escapeHtml(brand.verified_at)}">${dateFormat.format(new Date(brand.verified_at))}</time></dd></div>
       </dl>
@@ -140,6 +143,19 @@ function renderOfficialBrandWebsite(content) {
         ${canManage ? '<button type="button" class="small-button" data-edit-brand>Edit website</button>' : ""}
       </div>`;
     details.hidden = false;
+    const copyLink = details.querySelector("[data-copy-website]");
+    let copyAttempt = 0;
+    let resetCopyLabel;
+    copyLink?.addEventListener("click", async () => {
+      const request = ++copyAttempt;
+      const copied = await copyWorkspaceText(website);
+      if (request !== copyAttempt || !isCurrent() || !details.contains(copyLink)) return;
+      clearTimeout(resetCopyLabel);
+      copyLink.textContent = copied ? "Copied" : "Copy link";
+      message(copyStatus, copied ? "Website link copied." : "");
+      message(notice, copied ? "" : "Could not copy the website link.");
+      if (copied) resetCopyLabel = setTimeout(() => { copyLink.textContent = "Copy link"; }, 1600);
+    });
     details.querySelector("[data-edit-brand]")?.addEventListener("click", () => showForm(brand));
     const flag = details.querySelector("[data-flag-brand]");
     flag?.addEventListener("click", async () => {
