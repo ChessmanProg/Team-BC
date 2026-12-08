@@ -1494,7 +1494,15 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
         stamp.className = "bc-template-copy-stamp";
         stamp.textContent = "Copied";
         feedback.append(stamp);
-        if (copyCat.complete && copyCat.naturalWidth) feedback.append(copyCat.cloneNode());
+        if (copyCat.complete && copyCat.naturalWidth) {
+          const path = document.createElement("span");
+          path.className = "bc-template-copy-path";
+          const walker = document.createElement("span");
+          walker.className = "bc-template-copy-walk";
+          walker.append(copyCat.cloneNode());
+          path.append(walker);
+          feedback.append(path);
+        }
       }
     });
 
