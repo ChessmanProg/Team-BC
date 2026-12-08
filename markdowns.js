@@ -21,6 +21,9 @@ function renderMarkdownsPage(content) {
             </fieldset>
             <label>Date<input type="date" name="review_date" required></label>
             <label>Description<textarea name="description" rows="4" maxlength="4000" placeholder="Enter the QA feedback…" required></textarea></label>
+            <label>Team member
+              <select name="team_member_name" disabled><option value="">Loading team members…</option></select>
+            </label>
             <label>QA auditor<input type="text" name="qa_auditor" maxlength="120" placeholder="Enter auditor name" required></label>
             <label>Score (%)
               <span class="bc-markdown-score-field">
@@ -35,6 +38,7 @@ function renderMarkdownsPage(content) {
           </div>
           <p class="notice" data-markdown-form-notice role="status"></p>
           <div class="form-actions bc-markdown-form-actions">
+            <button type="button" class="small-button" data-retry-markdown-members hidden>Reload team members</button>
             <button type="button" class="small-button" data-cancel-markdown hidden>Cancel edit</button>
             <button type="submit" class="primary action-button">Save markdown</button>
           </div>
@@ -50,6 +54,8 @@ function renderMarkdownsPage(content) {
   const panel = content.firstElementChild;
   const form = panel.querySelector("form");
   const fields = form.elements;
+  const memberSelect = fields.team_member_name;
+  const retryMembers = form.querySelector("[data-retry-markdown-members]");
   const reviewTypes = form.querySelectorAll('[name="review_type"]');
   const save = form.querySelector('[type="submit"]');
   const cancel = form.querySelector("[data-cancel-markdown]");
@@ -65,6 +71,7 @@ function renderMarkdownsPage(content) {
     for (const input of reviewTypes) input.checked = input.value === (entry?.review_type || "BC AI");
     fields.review_date.value = entry?.review_date || "";
     fields.description.value = entry?.description || "";
+    if (!memberSelect.disabled) memberSelect.value = entry?.team_member_name || "";
     fields.qa_auditor.value = entry?.qa_auditor || "";
     fields.score_pct.value = entry?.score_pct ?? "";
     fields.stage.value = entry?.stage || "";
@@ -91,6 +98,7 @@ function renderMarkdownsPage(content) {
       </div>
       <p class="bc-markdown-description">${escapeHtml(entry.description)}</p>
       <dl class="bc-markdown-entry-meta">
+        ${entry.team_member_name ? "<div><dt>Team member</dt><dd>" + escapeHtml(entry.team_member_name) + "</dd></div>" : ""}
         <div><dt>QA auditor</dt><dd>${escapeHtml(entry.qa_auditor)}</dd></div>
         ${entry.stage ? "<div><dt>Stage</dt><dd>" + escapeHtml(entry.stage) + "</dd></div>" : ""}
       </dl>
@@ -123,6 +131,28 @@ function renderMarkdownsPage(content) {
     return card;
   }
 
+  async function loadTeamMembers() {
+    retryMembers.hidden = true;
+    memberSelect.disabled = true;
+    memberSelect.replaceChildren(new Option("Loading team members…", ""));
+    try {
+      const { data, error } = await supabaseClient.from("team_irr_bc_markdown_members")
+        .select("display_name").eq("team_key", teamKey).order("position").order("display_name");
+      if (!isCurrent()) return;
+      if (error) throw error;
+      memberSelect.replaceChildren(
+        new Option(data.length ? "Select a team member" : "No team members configured", ""),
+        ...data.map(({ display_name }) => new Option(display_name, display_name)),
+      );
+      memberSelect.disabled = !data.length;
+      if (data.length) memberSelect.value = editing?.team_member_name || "";
+    } catch (error) {
+      if (!isCurrent()) return;
+      memberSelect.replaceChildren(new Option("Could not load team members", ""));
+      retryMembers.hidden = false;
+    }
+  }
+
   async function loadEntries() {
     if (!isCurrent()) return;
     const request = ++latestLoad;
@@ -133,7 +163,7 @@ function renderMarkdownsPage(content) {
       const limit = 100;
       for (let offset = 0; ; offset += limit) {
         const { data, error } = await queryMarkdowns()
-          .select("id,created_by,updated_at,review_type,review_date,description,qa_auditor,score_pct,stage")
+          .select("id,created_by,updated_at,review_type,review_date,description,team_member_name,qa_auditor,score_pct,stage")
           .eq("team_key", teamKey)
           .order("review_date", { ascending: false })
           .order("created_at", { ascending: false }).order("id")
@@ -163,6 +193,7 @@ function renderMarkdownsPage(content) {
     }
   }
 
+  retryMembers.addEventListener("click", loadTeamMembers);
   cancel.addEventListener("click", () => { if (!save.disabled) fillForm(); });
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -172,6 +203,7 @@ function renderMarkdownsPage(content) {
       review_type: form.querySelector('[name="review_type"]:checked')?.value,
       review_date: fields.review_date.value,
       description: fields.description.value.trim(),
+      team_member_name: (memberSelect.disabled ? editing?.team_member_name : memberSelect.value) || null,
       qa_auditor: fields.qa_auditor.value.trim(),
       score_pct: Number(score),
       stage: fields.stage.value.trim() || null,
@@ -209,5 +241,6 @@ function renderMarkdownsPage(content) {
       cancel.disabled = false;
     }
   });
+  loadTeamMembers();
   loadEntries();
 }
