@@ -3,12 +3,11 @@
 const ws=document.querySelector("#workspace"),tools=document.querySelector("#nexus-tools"),content=document.querySelector("#page-content");if(!ws||!tools||!content)return;
 const E=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n};
 const identity=()=>!ws.classList.contains("hidden")&&ws.style.display!=="none"&&typeof activeUser!=="undefined"&&activeUser?.id&&typeof activeTeamKey!=="undefined"&&activeTeamKey?activeUser.id+":"+activeTeamKey:"";
-const defaultPaperColor = "#f6efe3";
-const backgroundPalette = [
+const colorPalette = [
   ["Paper", ""], ["Sage", "#e1ead9"], ["Sky", "#deebf6"],
   ["Blush", "#f4e1e8"], ["Lavender", "#eae2f6"], ["Peach", "#f8e5d6"],
 ];
-const defaults=()=>({note:"",tasks:[],skin:"violet",backgroundColor:"",motion:true,widgets:{},order:["kpis","activity","quote","welcome","launchpad"],best:0,focusCount:0,focusEnd:0,seen:[],badges:[],ball:"classic"});
+const defaults=()=>({note:"",tasks:[],skin:"violet",backgroundColor:"",boxColor:"",motion:true,widgets:{},order:["kpis","activity","quote","welcome","launchpad"],best:0,focusCount:0,focusEnd:0,seen:[],badges:[],ball:"classic"});
 let audio=null,noise=null,teamSummary=null,summaryAt=0;let owner="",s=defaults(),game=null,request=0,cache=[],loaded=false;
 const launch = E("button", "My Space");
 launch.type = "button";
@@ -27,24 +26,32 @@ function save(){if(!owner||identity()!==owner)return;try{localStorage.setItem("b
 function navs(){return [...document.querySelectorAll("#nav button[data-page]")].filter(b=>!b.hidden&&!b.disabled&&!b.classList.contains("hidden")&&getComputedStyle(b).display!=="none"&&getComputedStyle(b).visibility!=="hidden")}
 function go(page){const b=navs().find(b=>b.dataset.page===page);if(b){close();b.click()}}
 function title(t,desc){main.append(E("h3",t),E("p",desc))}
-function normalizeBackgroundColor(value) {
+function normalizeColor(value) {
   return typeof value === "string" && /^#[\da-f]{6}$/i.test(value) ? value.toLowerCase() : "";
 }
-function paperBackground(color) {
+function paperTint(color) {
   if (!color) return "";
   const channels = [1, 3, 5].map(start => Number.parseInt(color.slice(start, start + 2), 16));
   const darkest = Math.min(...channels);
   // Blend darker colors with white to keep workspace text legible.
   const minimum = 212;
-  if (darkest >= minimum) return "var(--paper-grain), " + color;
+  if (darkest >= minimum) return color;
   const white = (minimum - darkest) / (255 - darkest);
   const tinted = channels.map(channel => Math.round(channel + (255 - channel) * white));
-  return "var(--paper-grain), rgb(" + tinted.join(", ") + ")";
+  return "rgb(" + tinted.join(", ") + ")";
+}
+function applyColors() {
+  const background = paperTint(s.backgroundColor);
+  const box = paperTint(s.boxColor);
+  ws.style.setProperty("--bc4-workspace-background", background ? "var(--paper-grain), " + background : "");
+  const root = document.documentElement;
+  root.style.setProperty("--bc4-box-color", box);
+  root.toggleAttribute("data-bc4-box-color", Boolean(box));
 }
 function apply() {
   ws.dataset.bc4skin = s.skin;
   ws.dataset.bc4motion = s.motion ? "on" : "off";
-  ws.style.setProperty("--bc4-workspace-background", paperBackground(s.backgroundColor));
+  applyColors();
   const selectors = {
     kpis: ".bc-overview-kpis", activity: ".bc-overview-activity", quote: ".bc-overview-quote",
     welcome: ".bc-overview-welcome", launchpad: ".nexus-launchpad"
@@ -84,14 +91,55 @@ function sync() {
       const saved = JSON.parse(localStorage.getItem("bc4:" + key) || "null");
       if (saved) s = { ...s, ...saved };
     } catch {}
-    s.backgroundColor = normalizeBackgroundColor(s.backgroundColor);
+    s.backgroundColor = normalizeColor(s.backgroundColor);
+    s.boxColor = normalizeColor(s.boxColor);
     apply();
   } else {
     delete ws.dataset.bc4skin;
     delete ws.dataset.bc4motion;
-    ws.style.removeProperty("--bc4-workspace-background");
+    applyColors();
     content.querySelectorAll(".bc4-widget-hidden").forEach((node) => node.classList.remove("bc4-widget-hidden"));
   }
+}
+function colorSetting(label, key, paperColor) {
+  const fieldset = E("fieldset");
+  fieldset.className = "bc4-background";
+  const swatches = E("div");
+  swatches.className = "bc4-background-swatches";
+  const picker = E("input");
+  picker.type = "color";
+  picker.value = s[key] || paperColor;
+  picker.setAttribute("aria-label", "Custom " + label.toLowerCase());
+  const custom = E("label", "Custom tint");
+  custom.className = "bc4-custom-background";
+  custom.append(picker);
+
+  function choose(color) {
+    s[key] = color;
+    picker.value = color || paperColor;
+    for (const swatch of swatches.querySelectorAll("button")) {
+      swatch.setAttribute("aria-pressed", String(swatch.value === color));
+    }
+    save();
+    applyColors();
+  }
+
+  for (const [name, color] of colorPalette) {
+    const swatch = button(name, () => choose(color), swatches);
+    swatch.value = color;
+    swatch.setAttribute("aria-pressed", String(s[key] === color));
+    const chip = E("span");
+    chip.setAttribute("aria-hidden", "true");
+    chip.style.backgroundColor = color || paperColor;
+    swatch.prepend(chip);
+  }
+  picker.onchange = () => {
+    if (identity() !== owner || !picker.isConnected) return;
+    const color = normalizeColor(picker.value);
+    if (color) choose(color);
+  };
+  fieldset.append(E("legend", label), swatches, custom);
+  return fieldset;
 }
 function render(t){stopSound();if(!owner||identity()!==owner)return;tab=t;game=null;main.replaceChildren();nav.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.textContent===t)));
 if (t === "Briefing") {
@@ -132,45 +180,11 @@ if (t === "Settings") {
     save();
     apply();
   };
-  main.append(accentLabel, select);
-
-  const background = E("fieldset");
-  background.className = "bc4-background";
-  const swatches = E("div");
-  swatches.className = "bc4-background-swatches";
-  const picker = E("input");
-  picker.type = "color";
-  picker.value = s.backgroundColor || defaultPaperColor;
-  const custom = E("label", "Custom tint");
-  custom.className = "bc4-custom-background";
-  custom.append(picker);
-
-  function chooseBackground(color) {
-    s.backgroundColor = color;
-    picker.value = color || defaultPaperColor;
-    for (const swatch of swatches.querySelectorAll("button")) {
-      swatch.setAttribute("aria-pressed", String(swatch.value === color));
-    }
-    save();
-    apply();
-  }
-
-  for (const [name, color] of backgroundPalette) {
-    const swatch = button(name, () => chooseBackground(color), swatches);
-    swatch.value = color;
-    swatch.setAttribute("aria-pressed", String(s.backgroundColor === color));
-    const chip = E("span");
-    chip.setAttribute("aria-hidden", "true");
-    chip.style.backgroundColor = color || defaultPaperColor;
-    swatch.prepend(chip);
-  }
-  picker.onchange = () => {
-    if (identity() !== owner || !picker.isConnected) return;
-    const color = normalizeBackgroundColor(picker.value);
-    if (color) chooseBackground(color);
-  };
-  background.append(E("legend", "Background color"), swatches, custom);
-  main.append(background);
+  main.append(
+    accentLabel, select,
+    colorSetting("Background color", "backgroundColor", "#f6efe3"),
+    colorSetting("Box color", "boxColor", "#fffcf5"),
+  );
 
   button(s.motion ? "Pause arcade animation" : "Enable arcade animation", () => {
     s.motion = !s.motion;
