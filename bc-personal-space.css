@@ -1,6 +1,6 @@
 #workspace .workspace-main { background: var(--bc4-workspace-background, transparent); }
 html[data-bc4-box-color] #workspace :is(
-  .content-panel:not(.bc-ai-panel), .record-form, .bc4-panel, dialog,
+  .sidebar, .content-panel:not(.bc-ai-panel), .record-form, .bc4-panel, dialog,
   .bc-overview-heading, .bc-overview-kpi, .bc-overview-panel, .bc-overview-welcome, .nexus-launchpad,
   .bc-agent-summary article, .bc-agent-directory, .bc-agent-profile, .bc-agent-card:not(.is-selected),
   .bc-coaching-summary, .bc-coaching-schedule, .bc-coaching-resources,
