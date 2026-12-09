@@ -199,7 +199,7 @@ input::placeholder, textarea::placeholder { color: #766b5e; }
 .primary:hover { background: var(--accent-strong); }
 .primary:active { box-shadow: 0 1px 0 #723424; }
 
-.sidebar { background: var(--paper-grain), #fbf5ea; }
+.sidebar { background: var(--paper-grain), var(--bc4-sidebar-color, #fbf5ea); }
 .side-brand { color: var(--ink); }
 .nav-item { border-radius: 7px; }
 .nav-item.active { border-color: #e5c3b0; box-shadow: 2px 2px 0 #b9836a2c; }

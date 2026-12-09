@@ -7,7 +7,7 @@ const colorPalette = [
   ["Paper", ""], ["Sage", "#e1ead9"], ["Sky", "#deebf6"],
   ["Blush", "#f4e1e8"], ["Lavender", "#eae2f6"], ["Peach", "#f8e5d6"],
 ];
-const defaults=()=>({note:"",tasks:[],skin:"violet",backgroundColor:"",boxColor:"",motion:true,widgets:{},order:["kpis","activity","quote","welcome","launchpad"],best:0,focusCount:0,focusEnd:0,seen:[],badges:[],ball:"classic"});
+const defaults=()=>({note:"",tasks:[],skin:"violet",backgroundColor:"",boxColor:"",sidebarColor:"",motion:true,widgets:{},order:["kpis","activity","quote","welcome","launchpad"],best:0,focusCount:0,focusEnd:0,seen:[],badges:[],ball:"classic"});
 let audio=null,noise=null,teamSummary=null,summaryAt=0;let owner="",s=defaults(),game=null,request=0,cache=[],loaded=false;
 const launch = E("button", "My Space");
 launch.type = "button";
@@ -44,6 +44,7 @@ function applyColors() {
   const background = paperTint(s.backgroundColor);
   const box = paperTint(s.boxColor);
   ws.style.setProperty("--bc4-workspace-background", background ? "var(--paper-grain), " + background : "");
+  ws.style.setProperty("--bc4-sidebar-color", paperTint(s.sidebarColor));
   const root = document.documentElement;
   root.style.setProperty("--bc4-box-color", box);
   root.toggleAttribute("data-bc4-box-color", Boolean(box));
@@ -89,10 +90,11 @@ function sync() {
   if (key) {
     try {
       const saved = JSON.parse(localStorage.getItem("bc4:" + key) || "null");
-      if (saved) s = { ...s, ...saved };
+      if (saved) s = { ...s, ...saved, sidebarColor: saved.sidebarColor ?? saved.boxColor ?? "" };
     } catch {}
     s.backgroundColor = normalizeColor(s.backgroundColor);
     s.boxColor = normalizeColor(s.boxColor);
+    s.sidebarColor = normalizeColor(s.sidebarColor);
     apply();
   } else {
     delete ws.dataset.bc4skin;
@@ -184,6 +186,7 @@ if (t === "Settings") {
     accentLabel, select,
     colorSetting("Background color", "backgroundColor", "#f6efe3"),
     colorSetting("Box color", "boxColor", "#fffcf5"),
+    colorSetting("Sidebar color", "sidebarColor", "#fbf5ea"),
   );
 
   button(s.motion ? "Pause arcade animation" : "Enable arcade animation", () => {
