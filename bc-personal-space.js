@@ -3,7 +3,12 @@
 const ws=document.querySelector("#workspace"),tools=document.querySelector("#nexus-tools"),content=document.querySelector("#page-content");if(!ws||!tools||!content)return;
 const E=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n};
 const identity=()=>!ws.classList.contains("hidden")&&ws.style.display!=="none"&&typeof activeUser!=="undefined"&&activeUser?.id&&typeof activeTeamKey!=="undefined"&&activeTeamKey?activeUser.id+":"+activeTeamKey:"";
-const defaults=()=>({note:"",tasks:[],skin:"violet",motion:true,widgets:{},order:["kpis","activity","quote","welcome","launchpad"],best:0,focusCount:0,focusEnd:0,seen:[],badges:[],ball:"classic"});
+const defaultPaperColor = "#f6efe3";
+const backgroundPalette = [
+  ["Paper", ""], ["Sage", "#e1ead9"], ["Sky", "#deebf6"],
+  ["Blush", "#f4e1e8"], ["Lavender", "#eae2f6"], ["Peach", "#f8e5d6"],
+];
+const defaults=()=>({note:"",tasks:[],skin:"violet",backgroundColor:"",motion:true,widgets:{},order:["kpis","activity","quote","welcome","launchpad"],best:0,focusCount:0,focusEnd:0,seen:[],badges:[],ball:"classic"});
 let audio=null,noise=null,teamSummary=null,summaryAt=0;let owner="",s=defaults(),game=null,request=0,cache=[],loaded=false;
 const launch = E("button", "My Space");
 launch.type = "button";
@@ -22,9 +27,24 @@ function save(){if(!owner||identity()!==owner)return;try{localStorage.setItem("b
 function navs(){return [...document.querySelectorAll("#nav button[data-page]")].filter(b=>!b.hidden&&!b.disabled&&!b.classList.contains("hidden")&&getComputedStyle(b).display!=="none"&&getComputedStyle(b).visibility!=="hidden")}
 function go(page){const b=navs().find(b=>b.dataset.page===page);if(b){close();b.click()}}
 function title(t,desc){main.append(E("h3",t),E("p",desc))}
+function normalizeBackgroundColor(value) {
+  return typeof value === "string" && /^#[\da-f]{6}$/i.test(value) ? value.toLowerCase() : "";
+}
+function paperBackground(color) {
+  if (!color) return "";
+  const channels = [1, 3, 5].map(start => Number.parseInt(color.slice(start, start + 2), 16));
+  const darkest = Math.min(...channels);
+  // Blend darker colors with white to keep workspace text legible.
+  const minimum = 212;
+  if (darkest >= minimum) return "var(--paper-grain), " + color;
+  const white = (minimum - darkest) / (255 - darkest);
+  const tinted = channels.map(channel => Math.round(channel + (255 - channel) * white));
+  return "var(--paper-grain), rgb(" + tinted.join(", ") + ")";
+}
 function apply() {
   ws.dataset.bc4skin = s.skin;
   ws.dataset.bc4motion = s.motion ? "on" : "off";
+  ws.style.setProperty("--bc4-workspace-background", paperBackground(s.backgroundColor));
   const selectors = {
     kpis: ".bc-overview-kpis", activity: ".bc-overview-activity", quote: ".bc-overview-quote",
     welcome: ".bc-overview-welcome", launchpad: ".nexus-launchpad"
@@ -64,10 +84,12 @@ function sync() {
       const saved = JSON.parse(localStorage.getItem("bc4:" + key) || "null");
       if (saved) s = { ...s, ...saved };
     } catch {}
+    s.backgroundColor = normalizeBackgroundColor(s.backgroundColor);
     apply();
   } else {
     delete ws.dataset.bc4skin;
     delete ws.dataset.bc4motion;
+    ws.style.removeProperty("--bc4-workspace-background");
     content.querySelectorAll(".bc4-widget-hidden").forEach((node) => node.classList.remove("bc4-widget-hidden"));
   }
 }
@@ -93,7 +115,7 @@ if (t === "PPH" || t === "Shift timer") {
 if(t==="Notes"){title("Personal scratchpad","Do not store confidential records or credentials. Notes are not encrypted.");const a=E("textarea");a.maxLength=5000;a.value=s.note;a.placeholder="Personal notes";a.setAttribute("aria-label","Personal notes");a.oninput=()=>{if(identity()===owner){s.note=a.value;save()}};main.append(a);const form=E("form"),input=E("input");input.placeholder="Add a personal task";input.maxLength=180;input.required=true;form.append(input,E("button","Add"));form.onsubmit=e=>{e.preventDefault();if(identity()!==owner||!input.value.trim()||s.tasks.length>=100)return;s.tasks.push({text:input.value.trim(),done:false});save();render(t)};main.append(form);s.tasks.forEach((task,i)=>{const row=E("div");row.className="bc4-row";const c=E("input");c.type="checkbox";c.checked=task.done;c.setAttribute("aria-label",task.text);c.onchange=()=>{if(identity()!==owner)return;task.done=c.checked;if(c.checked)badge("Task finisher");save()};row.append(c,E("span",task.text));button("Remove",()=>{s.tasks.splice(i,1);save();render(t)},row);main.append(row)})}
 if(t==="Focus"){title("Deep focus room","A quiet, optional personal timer. Sound is generated locally.");const clock=E("strong");clock.id="bc4-clock";main.append(clock);const m=E("input");m.type="number";m.min=1;m.max=120;m.value=25;m.setAttribute("aria-label","Focus minutes");main.append(m);button("Start focus",()=>{const v=Number(m.value);if(v>=1&&v<=120){s.focusEnd=Date.now()+v*60000;save();tick()}});button("Cancel",()=>{s.focusEnd=0;stopSound();save();tick()});button("Play soft noise",async()=>{stopSound();const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{audio=new A();const buffer=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),d=buffer.getChannelData(0);let last=0;for(let i=0;i<d.length;i++){last=(last+0.02*(Math.random()*2-1))/1.02;d[i]=last*3.5}noise=audio.createBufferSource();noise.buffer=buffer;noise.loop=true;const gain=audio.createGain();gain.gain.value=.12;noise.connect(gain).connect(audio.destination);noise.start();await audio.resume()}catch{stopSound()}});button("Stop sound",stopSound);tick()}
 if (t === "Settings") {
-  title("Workspace settings", "Choose an accent and arrange your dashboard.");
+  title("Workspace settings", "Choose your colors and arrange your dashboard.");
   const select = E("select");
   const accentLabel = E("label", "Accent color");
   accentLabel.htmlFor = "bc4-accent";
@@ -111,6 +133,45 @@ if (t === "Settings") {
     apply();
   };
   main.append(accentLabel, select);
+
+  const background = E("fieldset");
+  background.className = "bc4-background";
+  const swatches = E("div");
+  swatches.className = "bc4-background-swatches";
+  const picker = E("input");
+  picker.type = "color";
+  picker.value = s.backgroundColor || defaultPaperColor;
+  const custom = E("label", "Custom tint");
+  custom.className = "bc4-custom-background";
+  custom.append(picker);
+
+  function chooseBackground(color) {
+    s.backgroundColor = color;
+    picker.value = color || defaultPaperColor;
+    for (const swatch of swatches.querySelectorAll("button")) {
+      swatch.setAttribute("aria-pressed", String(swatch.value === color));
+    }
+    save();
+    apply();
+  }
+
+  for (const [name, color] of backgroundPalette) {
+    const swatch = button(name, () => chooseBackground(color), swatches);
+    swatch.value = color;
+    swatch.setAttribute("aria-pressed", String(s.backgroundColor === color));
+    const chip = E("span");
+    chip.setAttribute("aria-hidden", "true");
+    chip.style.backgroundColor = color || defaultPaperColor;
+    swatch.prepend(chip);
+  }
+  picker.onchange = () => {
+    if (identity() !== owner || !picker.isConnected) return;
+    const color = normalizeBackgroundColor(picker.value);
+    if (color) chooseBackground(color);
+  };
+  background.append(E("legend", "Background color"), swatches, custom);
+  main.append(background);
+
   button(s.motion ? "Pause arcade animation" : "Enable arcade animation", () => {
     s.motion = !s.motion;
     save();
