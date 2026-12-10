@@ -24,6 +24,7 @@ const icons={
  logout:'<path d="M10 4H4v16h6m5-12 4 4-4 4m-7-4h11"/>'
 };
 const descriptions={
+ desk:["Desk","Open folders and favorites"],
  overview:["Overview","Your workspace at a glance"],
  agents:["Agents","Find team members and profiles"],
  coaching:["Coaching","Schedules and meeting links"],
@@ -31,6 +32,8 @@ const descriptions={
  "quick-links":["Quick Links","Your team’s useful resources"],
  "bc-ai":["Photo Court","Shoot, upload and browse photos"],
  "bc-ai-comment-template":["Comment Templates","Find and copy team templates"],
+ "bc-ai-comments":["BC AI Comments","Find and copy team comments"],
+ "irr-bc-markdowns":["IRR/BC Markdowns","Save and review markdowns"],
  "official-brand-website":["Official Brand Website","Find and save official brand links"],
  "team-requests":["Team requests","Review team membership requests"]
 };
@@ -42,7 +45,7 @@ function glyph(name,className="nexus-icon"){
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
  svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.75");svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");
  // This is a fixed, local icon dictionary; no team or user content enters markup.
- svg.innerHTML=icons[name]||icons.arrow;span.append(svg);return span;
+ svg.innerHTML=icons[name==="desk"?"overview":name]||icons.arrow;span.append(svg);return span;
 }
 function button(className,label,icon){
  const b=element("button",className);b.type="button";if(icon)b.append(glyph(icon));b.append(element("span","",label));return b;
@@ -73,7 +76,8 @@ const commandButton=button("nexus-tool","Find","search");
 commandButton.id="nexus-command-open";commandButton.setAttribute("aria-haspopup","dialog");commandButton.title="Find a workspace section (Ctrl or Command + K)";
 commandButton.append(element("kbd","","Ctrl K"));
 const focusButton=button("nexus-tool","Focus","focus");focusButton.id="nexus-focus-toggle";focusButton.setAttribute("aria-pressed","false");focusButton.title="Reduce motion and hide the daily quote";
-if(tools)tools.prepend(commandButton,focusButton);
+tools?.prepend(commandButton);
+document.getElementById("workspace-view-options")?.prepend(focusButton);
 let focusMode=false;
 try{focusMode=localStorage.getItem("teamBcNexusFocus")==="on"}catch{}
 function syncFocus(){

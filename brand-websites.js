@@ -143,6 +143,7 @@ function renderOfficialBrandWebsite(content) {
         ${canManage ? '<button type="button" class="small-button" data-edit-brand>Edit website</button>' : ""}
       </div>`;
     details.hidden = false;
+    if (website) details.querySelector(".bc-brand-actions").prepend(paperDesk.pinButton("website", brand.id, brand.brand_name, notice));
     const copyLink = details.querySelector("[data-copy-website]");
     let copyAttempt = 0;
     let resetCopyLabel;

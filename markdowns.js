@@ -38,6 +38,7 @@ function renderMarkdownsPage(content) {
           </div>
           <p class="notice" data-markdown-form-notice role="status"></p>
           <div class="form-actions bc-markdown-form-actions">
+            <div class="desk-filed-feedback" data-markdown-filed aria-hidden="true" hidden></div>
             <button type="button" class="small-button" data-retry-markdown-members hidden>Reload team members</button>
             <button type="button" class="small-button" data-cancel-markdown hidden>Cancel edit</button>
             <button type="submit" class="primary action-button">Save markdown</button>
@@ -60,12 +61,14 @@ function renderMarkdownsPage(content) {
   const save = form.querySelector('[type="submit"]');
   const cancel = form.querySelector("[data-cancel-markdown]");
   const formNotice = form.querySelector("[data-markdown-form-notice]");
+  const filed = form.querySelector("[data-markdown-filed]");
   const listNotice = panel.querySelector("[data-markdown-list-notice]");
   const list = panel.querySelector(".bc-markdown-list");
   const stages = panel.querySelector("#bc-markdown-stages");
   const isCurrent = () => panel.isConnected && activeTeamKey === teamKey && activeUser?.id === userId;
 
   function fillForm(entry = null) {
+    filed.hidden = true;
     editing = entry;
     draftId = null;
     for (const input of reviewTypes) input.checked = input.value === (entry?.review_type || "BC AI");
@@ -198,6 +201,7 @@ function renderMarkdownsPage(content) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (save.disabled || !isCurrent()) return;
+    filed.hidden = true;
     const score = fields.score_pct.value;
     const payload = {
       review_type: form.querySelector('[name="review_type"]:checked')?.value,
@@ -231,6 +235,7 @@ function renderMarkdownsPage(content) {
       } else {
         fillForm();
         message(formNotice, data ? "Markdown saved." : "This markdown was already saved.");
+        paperDesk.stampFiled(filed);
       }
       message(listNotice, "");
       await loadEntries();

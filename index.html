@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./photo-court.css?v=minimal-2">
   <link rel="stylesheet" href="./bc-personal-space.css?v=sidebar-color">
   <link rel="stylesheet" href="./paper.css?v=sidebar-color">
+  <link rel="stylesheet" href="./paper-desk.css?v=1">
 </head>
 <body>
   <header class="brand">
@@ -80,39 +81,52 @@
   <section id="team-selection" class="team-selection hidden" aria-live="polite"></section>
 
   <section class="app-shell hidden" id="workspace">
-    <aside class="sidebar">
-      <div class="side-brand"><img class="brand-mark team-bc-logo" src="./team-bc-paper-logo.png" width="44" height="44" alt="" aria-hidden="true"><strong id="team-brand">Team Chenn</strong></div>
-      <nav id="nav" aria-label="Workspace sections">
-        <button class="nav-item active" data-page="overview">⌂ <span>Overview</span></button>
-        <button class="nav-item" data-page="agents">◈ <span>Agents</span></button>
-        <button class="nav-item" data-page="coaching">▤ <span>Coaching</span></button>
-        <button class="nav-item" data-page="ic-logs">◎ <span>IC Logs</span></button>
-        <button class="nav-item" data-page="quick-links">↗ <span>Quick Links</span></button>
-        <button class="nav-item" data-page="bc-ai">🏀 <span>Photo Court</span></button>
-        <button class="nav-item" data-page="bc-ai-comment-template">✎ <span>Comment Templates</span></button>
-        <button class="nav-item" data-page="bc-ai-comments">❞ <span>BC AI Comments</span></button>
-        <button class="nav-item" data-page="irr-bc-markdowns">◇ <span>IRR/BC Markdowns</span></button>
-        <button class="nav-item" data-page="official-brand-website">↗ <span>Official Brand Website</span></button>
-        <button class="nav-item hidden" id="team-requests-nav" data-page="team-requests">✉ <span>Team requests</span></button>
-      </nav>
-      <div class="sidebar-bottom"><button id="back-teams" class="nav-item">⇄ <span>Change team</span></button><button id="back-login" class="nav-item">← <span>Sign out</span></button></div>
-    </aside>
+    <header class="topbar desk-topbar">
+      <div class="side-brand"><img class="brand-mark team-bc-logo" src="./team-bc-paper-logo.png" width="38" height="38" alt="" aria-hidden="true"><strong id="team-brand">Team BC</strong></div>
+      <button type="button" id="desk-home" class="nexus-tool desk-home" aria-current="page">Desk</button>
+      <div class="nexus-tools" id="nexus-tools"></div>
+      <details id="workspace-tools" class="desk-tools">
+        <summary class="nexus-tool">Tools <span aria-hidden="true">⌄</span></summary>
+        <div class="sidebar desk-tools-panel">
+          <div class="desk-team-context"><span class="preview-pill" id="workspace-role"></span><span id="workspace-user"></span></div>
+          <nav id="nav" aria-label="Workspace sections">
+            <button class="nav-item active" data-page="desk">⌂ <span>Desk</span></button>
+            <button class="nav-item" data-page="overview">▤ <span>Overview</span></button>
+            <button class="nav-item" data-page="agents">◈ <span>Agents</span></button>
+            <button class="nav-item" data-page="coaching">▤ <span>Coaching</span></button>
+            <button class="nav-item" data-page="ic-logs">◎ <span>IC Logs</span></button>
+            <button class="nav-item" data-page="quick-links">↗ <span>Quick Links</span></button>
+            <button class="nav-item" data-page="bc-ai">🏀 <span>Photo Court</span></button>
+            <button class="nav-item" data-page="bc-ai-comment-template">✎ <span>Comment Templates</span></button>
+            <button class="nav-item" data-page="bc-ai-comments">❞ <span>BC AI Comments</span></button>
+            <button class="nav-item" data-page="irr-bc-markdowns">◇ <span>IRR/BC Markdowns</span></button>
+            <button class="nav-item" data-page="official-brand-website">↗ <span>Official Brand Website</span></button>
+            <button class="nav-item hidden" id="team-requests-nav" data-page="team-requests">✉ <span>Team requests</span></button>
+          </nav>
+          <div id="workspace-view-options" class="desk-view-options"><button type="button" id="bc-motion-toggle" aria-pressed="true" aria-label="Toggle ambient motion"><span class="bc-motion-dot" aria-hidden="true"></span><span class="bc-motion-text">Motion on</span></button></div>
+          <div class="sidebar-bottom">
+            <button type="button" id="change-password-toggle" class="nav-item">Change password</button>
+            <button type="button" id="back-teams" class="nav-item">⇄ <span>Change team</span></button>
+            <button type="button" id="back-login" class="nav-item">← <span>Sign out</span></button>
+            <select id="team-switch" class="hidden" aria-hidden="true" tabindex="-1"></select>
+          </div>
+        </div>
+      </details>
+    </header>
     <div class="workspace-main">
-      <div class="topbar"><span class="muted">Team BC / <b id="crumb">Overview</b></span><div class="nexus-tools" id="nexus-tools"><button type="button" id="bc-motion-toggle" aria-pressed="true" aria-label="Toggle ambient motion"><span class="bc-motion-dot" aria-hidden="true"></span><span class="bc-motion-text">Motion on</span></button></div><span class="preview-pill" id="workspace-role">member</span></div>
-      <div class="page-head"><div><h1 id="page-title">Team dashboard</h1><p class="muted" id="page-subtitle">A clear view of the work happening across your team.</p></div>
-        <div class="workspace-account"><span id="workspace-user"></span><button type="button" class="small-button" id="change-password-toggle">Change password</button><select id="team-switch" class="hidden" aria-hidden="true" tabindex="-1"></select></div>
-      </div>
+      <div class="page-head"><div><span class="sr-only" id="crumb">Desk</span><h1 id="page-title" tabindex="-1">Team desk</h1><p class="muted" id="page-subtitle"></p></div></div>
       <div id="password-change-host"></div>
       <p class="notice" id="workspace-notice" role="status"></p>
       <div id="page-content"></div>
     </div>
   </section>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./brand-websites.js?v=copy-link"></script>
-  <script src="./markdowns.js?v=2"></script>
-  <script src="./app.js?v=markdown-form"></script>
+  <script src="./paper-desk.js?v=1"></script>
+  <script src="./brand-websites.js?v=paper-desk"></script>
+  <script src="./markdowns.js?v=paper-desk"></script>
+  <script src="./app.js?v=paper-desk"></script>
   <script src="./aurora-motion.js?v=minimal-1"></script>
-  <script src="./aurora-nexus.js?v=markdowns"></script>
+  <script src="./aurora-nexus.js?v=paper-desk"></script>
   <script src="./bc-shift-tools.js?v=1"></script>
   <script src="./bc-personal-space.js?v=sidebar-color"></script>
 </body>

@@ -17,7 +17,8 @@ let activeUser = null;
 let activeMemberships = [];
 let activeTeams = [];
 let activeTeamKey = null;
-let currentPage = "overview";
+let currentPage = "desk";
+let pageRequest = 0;
 let editingRecordId = null;
 let recordsCache = [];
 
@@ -179,7 +180,7 @@ function showTeamSelection() {
   main.classList.add("hidden");
   document.querySelector(".brand").classList.add("hidden");
 }
-function enterTeam(teamKey, requestedPage = "overview") {
+function enterTeam(teamKey, requestedPage = "desk") {
   if (!activeTeams.some((team) => team.team_key === teamKey) || !activeMemberships.some((membership) => membership.team_key === teamKey)) {
     message($("#team-selection-notice"), "You don't have access to that team.");
     return;
@@ -219,7 +220,7 @@ async function openAuthenticatedWorkspace(user, memberships, teams) {
   activeUser = user; activeMemberships = memberships; activeTeams = teams;
   message(loginNotice, "");
   const savedTeamKey = sessionStorage.getItem("teamBcSelectedTeam");
-  const savedPage = sessionStorage.getItem("teamBcCurrentPage") || "overview";
+  const savedPage = sessionStorage.getItem("teamBcCurrentPage") || "desk";
   const canRestoreTeam = teams.some((team) => team.team_key === savedTeamKey) && memberships.some((membership) => membership.team_key === savedTeamKey);
   if (canRestoreTeam) enterTeam(savedTeamKey, savedPage);
   else if (!memberships.length) await showTeamRequestChoice(user);
@@ -389,6 +390,7 @@ document.addEventListener("click", (event) => {
 $("#back-teams").addEventListener("click", showTeamSelection);
 
 const pageInfo = {
+  desk: ["Team desk", ""],
   overview: ["Team dashboard", "A clear view of the work happening across your team."],
   agents: ["Agents", "Manage agent records for this team."],
   coaching: ["Coaching", "Create and manage coaching sessions and meeting links."],
@@ -477,8 +479,9 @@ function getDailyQuote() {
   const dayNumber = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
   return DAILY_MOTIVATIONAL_QUOTES[((dayNumber % DAILY_MOTIVATIONAL_QUOTES.length) + DAILY_MOTIVATIONAL_QUOTES.length) % DAILY_MOTIVATIONAL_QUOTES.length];
 }
-async function renderOverview(content) {
+async function renderOverview(content, isCurrent) {
   const counts = await loadCounts();
+  if (!isCurrent()) return;
   const quote = getDailyQuote();
   const labels = ["Agents", "Coaching sessions", "IC logs", "Quick links"];
   const statCards = labels.map((label, index) => ({label, value: counts[index]}));
@@ -494,8 +497,9 @@ async function renderOverview(content) {
     '</section>';
 }
 
-async function renderAgentsPage(content) {
+async function renderAgentsPage(content, isCurrent) {
  const [agents,coaching,logs]=await Promise.all([fetchRows("team_agents"),fetchRows("team_coaching"),fetchRows("team_ic_logs")]);
+ if (!isCurrent()) return;
  recordsCache=agents; const canManage=canManageActiveTeam(); let selectedId=agents[0]?.id??null;
  const active=agents.filter(a=>String(a.status||"").toLowerCase()==="active").length;
  content.innerHTML='<section class="bc-agents-page"><div class="bc-agents-toolbar"><label class="bc-agent-search">⌕ <input id="agent-search" type="search" placeholder="Search by agent name, role, or status..." aria-label="Search agents"></label><select id="agent-role-filter" aria-label="Filter role"><option value="all">All roles</option><option value="member">Team member</option></select><select id="agent-status-filter" aria-label="Filter status"><option value="all">All statuses</option><option>Active</option><option>Inactive</option><option>On Leave</option></select></div><div class="bc-agent-summary"><article><strong>'+agents.length+'</strong><span>Team members</span></article><article><strong>'+active+'</strong><span>Active members</span></article><article><strong>'+coaching.length+'</strong><span>Coaching sessions</span></article><article><strong>'+logs.length+'</strong><span>IC logs</span></article></div><div class="bc-agent-layout"><section class="bc-agent-directory"><div class="bc-agent-section-head"><h2>Agent directory</h2><span id="agent-result-count"></span></div><div class="bc-agent-grid" id="agent-grid"></div></section><aside class="bc-agent-profile" id="agent-profile"></aside></div><div id="record-form-host"></div><p class="notice" id="record-notice" role="status"></p></section>';
@@ -550,8 +554,9 @@ function localDateKey(date) {
 function renderCoachingDate(date) {
   return date.toLocaleDateString([], {month:"short",day:"numeric"});
 }
-async function renderCoachingPage(content) {
+async function renderCoachingPage(content, isCurrent) {
   const [sessions, resources] = await Promise.all([fetchRows("team_coaching"), fetchRows("team_quick_links")]);
+  if (!isCurrent()) return;
   recordsCache = sessions;
   const canManage = canManageActiveTeam();
   const today = new Date();
@@ -650,8 +655,9 @@ async function renderCoachingPage(content) {
 }
 
 
-async function renderICLogsPage(content) {
+async function renderICLogsPage(content, isCurrent) {
   const rows = await fetchRows("team_ic_logs");
+  if (!isCurrent()) return;
   recordsCache = rows;
   const canManage = canManageActiveTeam();
   let selectedId = rows[0]?.id ?? null;
@@ -1497,6 +1503,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
       </div>`;
 
     const partPicker = card.querySelector("[data-comment-part]");
+    card.querySelector("[data-copy]").after(paperDesk.pinButton(label, item.id, item.title, notice));
     partPicker.addEventListener("change", () => {
       partIndex = Number(partPicker.value);
       drawPart();
@@ -1664,10 +1671,11 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
   await loadEntries();
   document.fonts?.ready.then(() => { if (panel.isConnected) refitCard(); });
 }
-async function renderTeamRequests(content) {
+async function renderTeamRequests(content, isCurrent) {
   if (!canManageActiveTeam()) throw new Error("Only this team's admins can review requests.");
   const { data: requests, error } = await supabaseClient.from("team_join_requests")
     .select("user_id,requester_email,team_key,status,created_at").eq("team_key", activeTeamKey).eq("status", "pending").order("created_at", {ascending:true});
+  if (!isCurrent()) return;
   if (error) throw error;
   content.innerHTML = '<section class="content-panel"><h2>Pending requests for ' + escapeHtml(teamDisplay(activeTeam())) + '</h2><p class="muted">Approving grants member access only. Existing owner/admin roles are not changed.</p><div id="team-request-list"></div><p class="notice" id="team-request-notice" role="status"></p></section>';
   const list = $("#team-request-list");
@@ -1678,15 +1686,17 @@ async function renderTeamRequests(content) {
     item.querySelectorAll("[data-decision]").forEach((button) => button.addEventListener("click", async () => {
       button.disabled = true;
       const { error: updateError } = await supabaseClient.from("team_join_requests").update({status:button.dataset.decision,reviewed_at:new Date().toISOString(),reviewed_by:activeUser.id}).eq("user_id",request.user_id).eq("team_key",activeTeamKey).eq("status","pending");
+      if (!isCurrent()) return;
       if (updateError) { message($("#team-request-notice"), friendlyError(updateError)); button.disabled = false; return; }
-      await renderTeamRequests(content);
+      await renderTeamRequests(content, isCurrent);
     }));
     list.appendChild(item);
   }
 }
 
-async function renderQuickLinksPage(content) {
+async function renderQuickLinksPage(content, isCurrent) {
   const links = await fetchRows("team_quick_links");
+  if (!isCurrent()) return;
   recordsCache = links;
   const canManage = canManageActiveTeam();
   const categories = ["Internal Docs", "Tools", "Portals"];
@@ -1826,9 +1836,17 @@ async function renderQuickLinksPage(content) {
 
 async function renderPage(page) {
   if (!activeTeamKey) return showTeamSelection();
+  const request = ++pageRequest;
+  const team = activeTeamKey;
+  const user = activeUser.id;
+  const isCurrent = () => request === pageRequest && activeTeamKey === team && activeUser?.id === user;
   if (page === "review-case-library") page = "official-brand-website";
-  if (!Object.hasOwn(pageInfo, page)) page = "overview";
+  if (!Object.hasOwn(pageInfo, page)) page = "desk";
   currentPage = page;
+  workspace.dataset.workspacePage = page;
+  const deskHome = $("#desk-home");
+  if (page === "desk") deskHome.setAttribute("aria-current", "page");
+  else deskHome.removeAttribute("aria-current");
   sessionStorage.setItem("teamBcSelectedTeam", activeTeamKey);
   sessionStorage.setItem("teamBcCurrentPage", page);
   const [title, subtitle] = pageInfo[page];
@@ -1840,25 +1858,46 @@ async function renderPage(page) {
   const content = $("#page-content");
   content.innerHTML = '<section class="content-panel"><p class="muted">Loading…</p></section>';
   try {
-    if (page === "overview") await renderOverview(content);
-    else if (page === "agents") await renderAgentsPage(content);
-    else if (page === "coaching") await renderCoachingPage(content);
-    else if (page === "ic-logs") await renderICLogsPage(content);
-    else if (page === "quick-links") await renderQuickLinksPage(content);
+    if (page === "desk") paperDesk.render(content);
+    else if (page === "overview") await renderOverview(content, isCurrent);
+    else if (page === "agents") await renderAgentsPage(content, isCurrent);
+    else if (page === "coaching") await renderCoachingPage(content, isCurrent);
+    else if (page === "ic-logs") await renderICLogsPage(content, isCurrent);
+    else if (page === "quick-links") await renderQuickLinksPage(content, isCurrent);
     else if (page === "bc-ai") await renderBCAIPage(content);
     else if (Object.hasOwn(bcCommentPages, page)) await renderBCAIComments(content, bcCommentPages[page]);
     else if (page === "irr-bc-markdowns") renderMarkdownsPage(content);
     else if (page === "official-brand-website") renderOfficialBrandWebsite(content);
-    else if (page === "team-requests") await renderTeamRequests(content);
+    else if (page === "team-requests") await renderTeamRequests(content, isCurrent);
     else await renderRecordsPage(page, content);
   } catch (error) {
+    if (!isCurrent()) return;
     content.innerHTML = '<section class="content-panel"><p class="notice">' + escapeHtml(friendlyError(error)) + '</p><button class="small-button" id="retry-load">Try again</button></section>';
     $("#retry-load").addEventListener("click", () => renderPage(page));
   }
 }
+const workspaceTools = $("#workspace-tools");
+function openWorkspacePage(page) {
+  workspaceTools.open = false;
+  renderPage(page);
+  $("#page-title").focus({ preventScroll: true });
+  window.scrollTo?.({ top: 0, behavior: "instant" });
+}
+$("#desk-home").addEventListener("click", () => openWorkspacePage("desk"));
 $("#nav").addEventListener("click", (event) => {
   const button = event.target.closest("button[data-page]");
-  if (button) renderPage(button.dataset.page);
+  if (button) openWorkspacePage(button.dataset.page);
+});
+workspaceTools.addEventListener("click", (event) => {
+  if (event.target.closest("#change-password-toggle, #back-teams, #back-login")) workspaceTools.open = false;
+});
+workspaceTools.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !workspaceTools.open || document.querySelector("dialog[open]")) return;
+  workspaceTools.open = false;
+  workspaceTools.querySelector("summary").focus();
+});
+document.addEventListener("click", (event) => {
+  if (workspaceTools.open && !workspaceTools.contains(event.target)) workspaceTools.open = false;
 });
 $("#team-switch").addEventListener("change", (event) => {
   if (activeTeams.some((team) => team.team_key === event.target.value)) enterTeam(event.target.value);
