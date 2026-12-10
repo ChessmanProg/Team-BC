@@ -1,4 +1,12 @@
 const paperDesk = (() => {
+  const folders = [
+    { page: "bc-ai-comments", art: "chat", glyph: "•••" },
+    { page: "official-brand-website", art: "browser" },
+    { page: "irr-bc-markdowns", art: "checklist" },
+    { page: "bc-ai-comment-template", art: "checklist", compact: true },
+    { page: "coaching", art: "calendar", glyph: "✓", compact: true },
+    { page: "quick-links", art: "links", compact: true },
+  ];
   const sources = {
     comment: { table: "team_bc_ai_comments", columns: "id,title,comment_text", title: "title", heading: "Comment", copy: "Copy" },
     template: { table: "team_bc_ai_comment_templates", columns: "id,title,comment_text", title: "title", heading: "Comment template", copy: "Copy" },
@@ -86,15 +94,14 @@ const paperDesk = (() => {
     content.innerHTML = `
       <section class="paper-desk" aria-label="Paper Desk">
         <div class="desk-folders" role="group" aria-label="Open a folder">
-          <button type="button" class="desk-folder" data-desk-page="bc-ai-comments">
-            <span class="desk-folder-face"><span>BC AI Comments</span><span class="desk-folder-art desk-folder-chat" aria-hidden="true">•••</span><span class="desk-folder-arrow" aria-hidden="true">↗</span></span>
-          </button>
-          <button type="button" class="desk-folder" data-desk-page="official-brand-website">
-            <span class="desk-folder-face"><span>Official Brand Website</span><span class="desk-folder-art desk-folder-browser" aria-hidden="true"></span><span class="desk-folder-arrow" aria-hidden="true">↗</span></span>
-          </button>
-          <button type="button" class="desk-folder" data-desk-page="irr-bc-markdowns">
-            <span class="desk-folder-face"><span>IRR/BC Markdowns</span><span class="desk-folder-art desk-folder-checklist" aria-hidden="true"></span><span class="desk-folder-arrow" aria-hidden="true">↗</span></span>
-          </button>
+          ${folders.map(({ page, art, glyph = "", compact }) => `
+            <button type="button" class="desk-folder${compact ? " desk-folder-compact" : ""}" data-desk-page="${page}">
+              <span class="desk-folder-face">
+                <span>${escapeHtml(pageInfo[page][0])}</span>
+                <span class="desk-folder-art desk-folder-${art}" aria-hidden="true">${glyph}</span>
+                <span class="desk-folder-arrow" aria-hidden="true">↗</span>
+              </span>
+            </button>`).join("")}
         </div>
         <div class="desk-board">
           <section class="desk-favorites" aria-labelledby="desk-favorites-title">
