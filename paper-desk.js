@@ -122,7 +122,7 @@ const paperDesk = (() => {
     const favoritesTitle = desk.querySelector("#desk-favorites-title");
     const isOpen = () => desk.isConnected && isCurrent(account);
     for (const folder of desk.querySelectorAll("[data-desk-page]")) {
-      folder.addEventListener("click", () => { if (isOpen()) openWorkspacePage(folder.dataset.deskPage); });
+      folder.addEventListener("click", () => { if (isOpen()) openWorkspacePage(folder.dataset.deskPage, folder); });
     }
 
     function emptyNote(text) {

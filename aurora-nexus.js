@@ -107,7 +107,7 @@ function drawCommands(){
   const page=b.dataset.page,[name,detail]=descriptions[page]||[b.textContent,""];
   const row=element("button","nexus-command-item");row.type="button";
   const text=element("span","",name);text.append(element("small","",detail));row.append(glyph(page),text,element("span","",b.classList.contains("active")?"Current":""));
-  row.addEventListener("click",()=>{if(!allowed(page)){drawCommands();return}dialog.close();go(page)});
+  row.addEventListener("click",()=>{if(!allowed(page)){drawCommands();return}closeCommand(page)});
   list.append(row);
  }
  if(!results.length)list.append(element("p","nexus-command-empty","No matching sections. Try a different search."));
@@ -117,20 +117,32 @@ function drawCommands(){
 function openCommand(){
  if(!workspaceOpen()||dialog.open)return;
  lastFocus=document.activeElement;search.value="";drawCommands();
- if(typeof dialog.showModal!=="function")return;dialog.showModal();search.focus();
+ if(typeof dialog.showModal!=="function")return;
+ dialog.showModal();
+ paperMotion.enterPanel(dialog);
+ search.focus();
+}
+function closeCommand(page){
+ if(!dialog.open)return;
+ paperMotion.exitPanel(dialog,()=>{
+  dialog.close();
+  if(page)go(page);
+ },215);
 }
 commandButton.addEventListener("click",openCommand);
-close.addEventListener("click",()=>dialog.close());
-dialog.addEventListener("click",e=>{if(e.target===dialog){const rect=dialog.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dialog.close()}});
-dialog.addEventListener("close",()=>{if(lastFocus?.isConnected&&workspaceOpen())lastFocus.focus();lastFocus=null});
+close.addEventListener("click",()=>closeCommand());
+dialog.addEventListener("cancel",e=>{e.preventDefault();closeCommand()});
+dialog.addEventListener("click",e=>{if(e.target===dialog){const rect=dialog.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)closeCommand()}});
+dialog.addEventListener("close",()=>{paperMotion.resetPanel(dialog);if(lastFocus?.isConnected&&workspaceOpen())lastFocus.focus();lastFocus=null});
 search.addEventListener("input",drawCommands);
 dialog.addEventListener("keydown",e=>{
+ if(dialog.dataset.paperMotion==="closing")return;
  const rows=[...list.querySelectorAll("button")];const index=rows.indexOf(document.activeElement);
  if(e.key==="ArrowDown"||e.key==="ArrowUp"){if(!rows.length)return;e.preventDefault();const next=e.key==="ArrowDown"?(index+1)%rows.length:index<0?rows.length-1:(index-1+rows.length)%rows.length;rows[next].focus()}
  if(e.key==="Enter"&&document.activeElement===search&&rows.length){e.preventDefault();rows[0].click()}
 });
 document.addEventListener("keydown",e=>{
- if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==="k"&&workspaceOpen()){e.preventDefault();if(dialog.open)dialog.close();else openCommand()}
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==="k"&&workspaceOpen()){e.preventDefault();if(dialog.open)closeCommand();else openCommand()}
 });
 let noticeTimer;
 function notify(text){
@@ -181,7 +193,7 @@ function addOverview(){
 function refresh(){
  syncNav();
  if(workspaceOpen())addOverview();
- else if(dialog.open)dialog.close();
+ else if(dialog.open){paperMotion.resetPanel(dialog);dialog.close()}
 }
 new MutationObserver(refresh).observe(content,{childList:true});
 new MutationObserver(refresh).observe(crumb,{attributes:true,attributeFilter:["data-page"]});

@@ -166,6 +166,7 @@ async function showTeamRequestChoice(user) {
   $("#request-signout").addEventListener("click", () => signOut());
 }
 function showTeamSelection() {
+  paperMotion.cancelFlight();
   sessionStorage.removeItem("teamBcSelectedTeam");
   sessionStorage.removeItem("teamBcCurrentPage");
   activeTeamKey = null;
@@ -185,6 +186,7 @@ function enterTeam(teamKey, requestedPage = "desk") {
     message($("#team-selection-notice"), "You don't have access to that team.");
     return;
   }
+  paperMotion.cancelFlight();
   activeTeamKey = teamKey;
   sessionStorage.setItem("teamBcSelectedTeam", teamKey);
   const selector = $("#team-switch");
@@ -203,6 +205,7 @@ function enterTeam(teamKey, requestedPage = "desk") {
   renderPage(requestedPage);
 }
 function showAuthScreen() {
+  paperMotion.cancelFlight();
   teamSelection.classList.add("hidden");
   workspace.classList.add("hidden"); workspace.style.display = "";
   main.classList.remove("hidden"); document.querySelector(".brand").classList.remove("hidden");
@@ -1877,27 +1880,69 @@ async function renderPage(page) {
   }
 }
 const workspaceTools = $("#workspace-tools");
-function openWorkspacePage(page) {
-  workspaceTools.open = false;
-  renderPage(page);
-  $("#page-title").focus({ preventScroll: true });
-  window.scrollTo?.({ top: 0, behavior: "instant" });
+const workspaceToolsToggle = workspaceTools.querySelector("summary");
+const workspaceToolsPanel = workspaceTools.querySelector(".desk-tools-panel");
+function closeWorkspaceTools(immediately = false) {
+  if (!workspaceTools.open) return;
+  if (immediately) {
+    paperMotion.resetPanel(workspaceToolsPanel);
+    workspaceTools.open = false;
+  } else {
+    paperMotion.exitPanel(workspaceToolsPanel, () => { workspaceTools.open = false; });
+  }
 }
+function openWorkspacePage(page, folder) {
+  closeWorkspaceTools();
+  paperMotion.cancelFlight();
+  const content = $("#page-content");
+  const previousPage = currentPage;
+  const request = pageRequest;
+  const team = activeTeamKey;
+  const user = activeUser?.id;
+  const navigate = () => {
+    renderPage(page);
+    $("#page-title").focus({ preventScroll: true });
+    window.scrollTo?.({ top: 0, behavior: "instant" });
+  };
+  if (folder) {
+    paperMotion.openFolder(folder, content, () => {
+      if (request === pageRequest && activeTeamKey === team && activeUser?.id === user && folder.isConnected) navigate();
+    });
+    return;
+  }
+  const returning = page === "desk" && previousPage !== "desk" && paperMotion.enabled();
+  const source = returning ? paperMotion.toolBounds(content) : null;
+  navigate();
+  if (source) {
+    const target = [...content.querySelectorAll("[data-desk-page]")].find(button => button.dataset.deskPage === previousPage);
+    paperMotion.closeFolder(target, source);
+  }
+}
+workspaceToolsToggle.addEventListener("click", event => {
+  event.preventDefault();
+  if (workspaceTools.open && workspaceToolsPanel.dataset.paperMotion !== "closing") closeWorkspaceTools();
+  else {
+    workspaceTools.open = true;
+    paperMotion.enterPanel(workspaceToolsPanel);
+  }
+});
 $("#desk-home").addEventListener("click", () => openWorkspacePage("desk"));
 $("#nav").addEventListener("click", (event) => {
   const button = event.target.closest("button[data-page]");
   if (button) openWorkspacePage(button.dataset.page);
 });
 workspaceTools.addEventListener("click", (event) => {
-  if (event.target.closest("#change-password-toggle, #back-teams, #back-login")) workspaceTools.open = false;
+  if (event.target.closest("#back-teams, #back-login")) closeWorkspaceTools(true);
+  else if (event.target.closest("#change-password-toggle")) closeWorkspaceTools();
 });
 workspaceTools.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || !workspaceTools.open || document.querySelector("dialog[open]")) return;
-  workspaceTools.open = false;
-  workspaceTools.querySelector("summary").focus();
+  event.preventDefault();
+  closeWorkspaceTools();
+  workspaceToolsToggle.focus();
 });
 document.addEventListener("click", (event) => {
-  if (workspaceTools.open && !workspaceTools.contains(event.target)) workspaceTools.open = false;
+  if (workspaceTools.open && !workspaceTools.contains(event.target)) closeWorkspaceTools();
 });
 $("#team-switch").addEventListener("change", (event) => {
   if (activeTeams.some((team) => team.team_key === event.target.value)) enterTeam(event.target.value);

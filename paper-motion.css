@@ -1,0 +1,117 @@
+.paper-motion-sheet {
+  position: fixed;
+  z-index: 8;
+  inset: 0 auto auto 0;
+  border: 2px solid var(--paper-motion-edge, #cdb795);
+  border-radius: 8px 13px 9px 7px;
+  background: var(--paper-grain), #fffaf0;
+  box-shadow: 2px 5px 0 #795d3924, 0 10px 21px #49331724;
+  transform-origin: top left;
+  pointer-events: none;
+}
+.paper-motion-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 15% 14% 35%;
+  background: repeating-linear-gradient(180deg, var(--paper-motion-edge, #cdb795) 0 4%, transparent 4% 26%);
+  opacity: .35;
+}
+.paper-motion-sheet::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 17px;
+  height: 15px;
+  background: #e6d4b5;
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+.paper-drawer-cat { display: none; }
+.desk-tools-panel #nav .nav-item {
+  border-color: var(--line);
+  background-color: #fffaf3;
+  box-shadow: var(--shadow);
+}
+.desk-tools-panel #nav .nav-item:is(.active, :hover) { background-color: var(--accent-soft); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .desk-folder[data-paper-fold] > .desk-folder-face { transform-origin: center bottom; }
+  .desk-folder[data-paper-fold="opening"] > .desk-folder-face { animation: paper-folder-lid 130ms ease-out both; }
+  .desk-folder[data-paper-fold="closing"] > .desk-folder-face { animation: paper-folder-lid 265ms ease-out reverse both; }
+
+  .desk-tools-panel[data-paper-motion="opening"] { animation: paper-tools-open 190ms ease-out both; }
+  .desk-tools-panel[data-paper-motion="closing"] { animation: paper-tools-close 215ms ease-in both; }
+  .desk-tools-panel[data-paper-motion] #nav .nav-item {
+    --paper-fan-angle: -6deg;
+    --paper-fan-delay: 10ms;
+    transform-origin: top right;
+  }
+  .desk-tools-panel[data-paper-motion] #nav .nav-item:nth-child(even) { --paper-fan-angle: 5deg; --paper-fan-delay: 24ms; }
+  .desk-tools-panel[data-paper-motion="opening"] #nav .nav-item { animation: paper-tool-card 175ms ease-out var(--paper-fan-delay) both; }
+  .desk-tools-panel[data-paper-motion="closing"] #nav .nav-item { animation: paper-tool-card 170ms ease-in reverse both; }
+
+  #nexus-command-dialog[data-paper-motion="opening"] { animation: paper-find-unroll 220ms ease-out both; }
+  #nexus-command-dialog[data-paper-motion="closing"] { animation: paper-find-rollup 203ms ease-in both; }
+  #nexus-command-dialog[data-paper-motion="opening"]::backdrop { animation: paper-backdrop 200ms ease-out both; }
+  #nexus-command-dialog[data-paper-motion="closing"]::backdrop { animation: paper-backdrop 203ms ease-out reverse both; }
+
+  #bc-personal-space[data-paper-motion="opening"] { animation: paper-drawer-open 225ms cubic-bezier(.18,.75,.33,1) both; }
+  #bc-personal-space[data-paper-motion="closing"] { animation: paper-drawer-close 280ms cubic-bezier(.35,.05,.55,1) both; }
+  #bc-personal-space[data-paper-motion="closing"] .paper-drawer-cat {
+    position: absolute;
+    inset: auto auto 12px -75px;
+    display: block;
+    width: 93px;
+    height: auto;
+    filter: drop-shadow(1px 3px 2px #543e2733);
+    animation: paper-cat-nudge 280ms ease-out both;
+    pointer-events: none;
+  }
+}
+@media (max-width: 560px) {
+  #bc-personal-space[data-paper-motion="closing"] .paper-drawer-cat { inset-inline-start: -9px; bottom: 10px; width: 76px; }
+}
+
+html:is([data-bc-motion="off"], [data-nexus-focus="on"]) .paper-motion-sheet,
+html:is([data-bc-motion="off"], [data-nexus-focus="on"]) #bc-personal-space[data-paper-motion] .paper-drawer-cat { display: none; }
+@media (prefers-reduced-motion: reduce) { .paper-motion-sheet { display: none; } }
+[data-paper-motion="closing"] { pointer-events: none; }
+
+@keyframes paper-folder-lid {
+  0% { transform: none; }
+  75%, 100% { transform: perspective(460px) rotateX(-18deg) translateY(3px); }
+}
+@keyframes paper-tools-open {
+  from { opacity: 0; transform: translateY(-8px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes paper-tools-close {
+  0%, 42% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-8px) scale(.97); }
+}
+@keyframes paper-tool-card {
+  from { opacity: .35; transform: translateY(-10px) rotate(var(--paper-fan-angle)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes paper-find-unroll {
+  from { opacity: .5; clip-path: inset(0 91% 0 0 round 10px); transform: translateX(-8px); }
+  to { opacity: 1; clip-path: inset(0 0 0 0 round 10px); transform: none; }
+}
+@keyframes paper-find-rollup {
+  from { opacity: 1; clip-path: inset(0 0 0 0 round 10px); }
+  to { opacity: 0; clip-path: inset(0 94% 0 0 round 10px); transform: translateX(-8px); }
+}
+@keyframes paper-backdrop { from { opacity: 0; } to { opacity: 1; } }
+@keyframes paper-drawer-open {
+  from { opacity: .15; transform: translateX(calc(100% + 16px)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes paper-drawer-close {
+  0%, 22% { transform: none; opacity: 1; }
+  100% { transform: translateX(calc(100% + 16px)); opacity: .35; }
+}
+@keyframes paper-cat-nudge {
+  0% { opacity: 0; transform: translateX(-15px) scaleX(-1); }
+  24% { opacity: 1; transform: translateX(1px) scaleX(-1); }
+  52% { opacity: 1; transform: translateX(6px) rotate(6deg) scaleX(-1); }
+  100% { opacity: .8; transform: translateX(4px) scaleX(-1); }
+}

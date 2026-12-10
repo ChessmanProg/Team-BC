@@ -18,13 +18,14 @@ launch.setAttribute("aria-controls", "bc-personal-space");
 tools.append(launch);
 const panel=E("section");panel.className="bc4-panel";panel.id="bc-personal-space";panel.hidden=true;panel.setAttribute("aria-label","Personal workspace tools");ws.append(panel);
 panel.innerHTML='<header><div><h2>My Space</h2></div><button data-close aria-label="Close personal workspace">×</button></header><nav aria-label="Personal tools"></nav><main></main><footer>Personal settings and notes are saved in this browser.</footer>';
+panel.insertAdjacentHTML("beforeend", '<img class="paper-drawer-cat" src="./copy-cat-nudge.webp" width="320" height="320" alt="" aria-hidden="true" decoding="async">');
 const q=x=>panel.querySelector(x),main=q("main"),nav=q("nav");let tab="Briefing";
 const tabs = ["Briefing", "PPH", "Shift timer", "Search", "Notes", "Focus", "Arcade", "Settings", "Badges", "Alerts"];
 let shiftTools = null;
 function button(label,fn,host=main){const b=E("button",label);b.type="button";b.onclick=()=>{if(owner&&identity()===owner)fn()};host.append(b);return b}
 function save(){if(!owner||identity()!==owner)return;try{localStorage.setItem("bc4:"+owner,JSON.stringify(s))}catch{q("footer").textContent="Storage unavailable; changes are temporary."}}
 function navs(){return [...document.querySelectorAll("#nav button[data-page]")].filter(b=>!b.hidden&&!b.disabled&&!b.classList.contains("hidden")&&getComputedStyle(b).display!=="none"&&getComputedStyle(b).visibility!=="hidden")}
-function go(page){const b=navs().find(b=>b.dataset.page===page);if(b){close();b.click()}}
+function go(page){const b=navs().find(b=>b.dataset.page===page);if(b){close(true);b.click()}}
 function title(t,desc){main.append(E("h3",t),E("p",desc))}
 function normalizeColor(value) {
   return typeof value === "string" && /^#[\da-f]{6}$/i.test(value) ? value.toLowerCase() : "";
@@ -72,7 +73,16 @@ function apply() {
 }
 function badge(id){if(!s.badges.includes(id)){s.badges.push(id);save()}}
 function stopSound(){if(noise){try{noise.stop()}catch{}noise=null}if(audio){audio.close().catch(()=>{});audio=null}}
-function close(){stopSound();panel.hidden=true;launch.setAttribute("aria-expanded","false");game=null}
+function close(animate = false) {
+  stopSound();
+  game = null;
+  launch.setAttribute("aria-expanded", "false");
+  if (animate && !panel.hidden) paperMotion.exitPanel(panel, () => { panel.hidden = true; }, 285);
+  else {
+    paperMotion.resetPanel(panel);
+    panel.hidden = true;
+  }
+}
 function sync() {
   const key = identity();
   if (key === owner) return;
@@ -238,19 +248,20 @@ let gameMeter=null;function power(){return game?50+50*Math.sin((performance.now(
 function tick(){sync();if(document.hidden)stopSound();if(!owner)return;shiftTools.tick();if(s.focusEnd&&Date.now()>=s.focusEnd){s.focusEnd=0;stopSound();s.focusCount++;badge("Focus finisher");save()}const c=q("#bc4-clock");if(c){const sec=Math.max(0,Math.ceil((s.focusEnd-Date.now())/1000));c.textContent=s.focusEnd?Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0"):"Ready"}}
 for (const name of tabs) button(name, () => render(name), nav);
 function dismiss() {
-  close();
+  close(true);
   launch.focus();
 }
 q("[data-close]").onclick = dismiss;
 launch.onclick = () => {
   sync();
   if (!owner) return;
-  if (!panel.hidden) {
-    close();
+  if (!panel.hidden && panel.dataset.paperMotion !== "closing") {
+    dismiss();
     return;
   }
   panel.hidden = false;
   launch.setAttribute("aria-expanded", "true");
+  paperMotion.enterPanel(panel);
   render("Briefing");
   q("[data-close]").focus();
 };
