@@ -89,6 +89,95 @@ const paperDesk = (() => {
     return Object.fromEntries(bySource);
   }
 
+  function bindHideAndSeek(desk, isOpen) {
+    const grid = desk.querySelector(".desk-folders");
+    const button = desk.querySelector(".desk-cat-button");
+    const label = button.querySelector(".desk-cat-label");
+    const [comments, website, markdowns] = grid.querySelectorAll(".desk-folder-face");
+    let stop = null;
+
+    button.addEventListener("click", () => {
+      if (!isOpen()) return;
+      if (stop) {
+        stop();
+        return;
+      }
+
+      const stage = grid.getBoundingClientRect();
+      const first = comments.getBoundingClientRect();
+      let last = markdowns.getBoundingClientRect();
+      const size = Math.min(126, first.height, first.width * 0.48);
+      if (size <= 0) return;
+      const headerBottom = document.querySelector(".desk-topbar")?.getBoundingClientRect().bottom || 0;
+      if (last.top - first.top + size + 27 > window.innerHeight - headerBottom) {
+        last = website.getBoundingClientRect();
+      }
+      const top = Math.min(first.top, last.top) - size * 0.82;
+      if (top < headerBottom + 8 || last.top + 25 > window.innerHeight) {
+        window.scrollBy?.({ top: top - headerBottom - 8, behavior: "instant" });
+      }
+
+      const cat = document.createElement("img");
+      cat.className = "desk-hiding-cat";
+      cat.src = "./copy-cat-nudge.webp";
+      cat.alt = "";
+      cat.setAttribute("aria-hidden", "true");
+      cat.style.width = `${size}px`;
+      grid.append(cat);
+      button.dataset.playing = "true";
+      label.textContent = "Stop hide-and-seek";
+
+      let animation;
+      let timeout;
+      const finish = () => {
+        if (stop !== finish) return;
+        stop = null;
+        window.removeEventListener("resize", finish);
+        if (timeout !== undefined) clearTimeout(timeout);
+        animation?.cancel();
+        cat.remove();
+        delete button.dataset.playing;
+        label.textContent = "Play hide-and-seek";
+      };
+      stop = finish;
+      window.addEventListener("resize", finish, { once: true });
+
+      const pose = (left, top, offset, opacity = 1, rotation = 0, tail = false) => ({
+        transform: `translate(${left - stage.left}px, ${top - stage.top}px) rotate(${rotation}deg)`,
+        clipPath: tail ? "inset(0 0 0 72%)" : "inset(0)",
+        opacity, offset, easing: "ease-in-out",
+      });
+      const inFolder = (box, lift, offset, opacity, rotation) =>
+        pose(box.left + box.width * 0.53 - size * 0.5, box.top - size * lift, offset, opacity, rotation);
+      const tail = (offset, opacity, rotation) =>
+        pose(first.left + first.width * 0.81 - size * 0.67, first.top - size * 0.71, offset, opacity, rotation, true);
+
+      if (paperMotion.enabled() && typeof cat.animate === "function") {
+        cat.dataset.animated = "true";
+        animation = cat.animate([
+          inFolder(first, 0.12, 0, 0),
+          inFolder(first, 0.83, 0.09, 1, -6),
+          inFolder(first, 0.74, 0.18),
+          inFolder(first, -0.07, 0.28, 0),
+          tail(0.29, 0, 0),
+          tail(0.34, 1, -9),
+          tail(0.39, 1, 10),
+          tail(0.44, 1, -9),
+          tail(0.5, 0, 3),
+          inFolder(last, -0.07, 0.53, 0),
+          inFolder(last, 0.91, 0.65, 1, 7),
+          inFolder(last, 0.78, 0.72),
+          inFolder(last, 0.8, 0.86, 1, -4),
+          inFolder(last, -0.07, 1, 0),
+        ], { duration: 5200, fill: "both" });
+        animation.finished.then(finish, finish);
+      } else {
+        cat.style.transform = inFolder(first, 0.8, 0).transform;
+        timeout = setTimeout(finish, 1800);
+      }
+    });
+  }
+
   function render(content) {
     const account = scope();
     content.innerHTML = `
@@ -109,9 +198,12 @@ const paperDesk = (() => {
             <p class="notice" data-desk-notice role="status"></p>
             <ul class="desk-notes"></ul>
           </section>
-          <div class="desk-filing" aria-hidden="true">
-            <div class="desk-filing-paper"><span class="desk-paper-rules"></span><span class="desk-file-stamp">FILED</span></div>
-            <img src="./copy-cat.webp" alt="" width="240" height="240" decoding="async">
+          <div class="desk-filing">
+            <div class="desk-filing-paper" aria-hidden="true"><span class="desk-paper-rules"></span><span class="desk-file-stamp">FILED</span></div>
+            <button class="desk-cat-button" type="button">
+              <img src="./copy-cat.webp" alt="Copy Cat" width="240" height="240" decoding="async">
+              <span class="desk-cat-label">Play hide-and-seek</span>
+            </button>
           </div>
         </div>
       </section>`;
@@ -121,6 +213,7 @@ const paperDesk = (() => {
     const notice = desk.querySelector("[data-desk-notice]");
     const favoritesTitle = desk.querySelector("#desk-favorites-title");
     const isOpen = () => desk.isConnected && isCurrent(account);
+    bindHideAndSeek(desk, isOpen);
     for (const folder of desk.querySelectorAll("[data-desk-page]")) {
       folder.addEventListener("click", () => { if (isOpen()) openWorkspacePage(folder.dataset.deskPage, folder); });
     }

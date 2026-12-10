@@ -69,15 +69,19 @@
   opacity: .78;
 }
 .desk-folders {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(12px, 2.25vw, 30px);
+  padding-block-start: clamp(12px, 3.5vw, 37px);
 }
 .desk-folder {
   --folder: #c9dbb5;
   --folder-border: #a1b48b;
   position: relative;
   isolation: isolate;
+  z-index: 1;
   min-width: 0;
   padding: 35px 0 0;
   border: 0;
@@ -274,7 +278,33 @@
   font: 850 clamp(1rem, 2.5vw, 2.3rem)/1.05 var(--heading);
   letter-spacing: .04em;
 }
-.desk-filing > img { display: block; width: 105%; height: auto; margin-inline-start: -8%; filter: drop-shadow(2px 5px 3px #52351e35); }
+.desk-cat-button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 3px 5px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent-strong);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.desk-cat-button img { display: block; width: 105%; height: auto; margin-inline-start: -8%; filter: drop-shadow(2px 5px 3px #52351e35); }
+.desk-cat-button:is(:hover, :focus-visible) .desk-cat-label { text-decoration: underline; }
+.desk-cat-button[data-playing] img { visibility: hidden; }
+.desk-hiding-cat {
+  position: absolute;
+  z-index: 0;
+  inset: 0 auto auto 0;
+  display: block;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(1px 3px 2px #52351e26);
+}
+html:is([data-bc-motion="off"], [data-nexus-focus="on"]) .desk-hiding-cat[data-animated] { display: none; }
+@media (prefers-reduced-motion: reduce) { .desk-hiding-cat[data-animated] { display: none; } }
 
 .desk-filed-feedback {
   position: relative;
