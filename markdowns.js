@@ -160,7 +160,7 @@ function renderMarkdownsPage(content) {
     if (!isCurrent()) return;
     const request = ++latestLoad;
     list.setAttribute("aria-busy", "true");
-    list.innerHTML = '<p class="muted">Loading markdowns…</p>';
+    list.innerHTML = paperCat.loading("Loading markdowns…");
     try {
       const entries = [];
       const limit = 100;

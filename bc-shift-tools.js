@@ -3,7 +3,7 @@ function createShiftTools(owner, isActive) {
   // Keep the existing per-user, per-team key so saved batches and schedules carry over.
   const storageKey = "bc-nexus-v1:" + owner;
   const state = {
-    target: 120, ic: 0, batches: [], day: "",
+    target: 120, ic: 0, batches: [], day: "", celebratedDay: "",
     start: "22:00", end: "09:00", days: [1, 2, 3, 4], breakEnd: 0
   };
   const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -86,6 +86,18 @@ function createShiftTools(owner, isActive) {
     return { items, seconds, productive, pph: productive ? items * 3600 / productive : 0 };
   }
 
+  function targetReached(stats = totals()) {
+    return Number.isFinite(state.target) && state.target > 0 &&
+      stats.productive > 0 && Number.isFinite(stats.pph) && stats.pph >= state.target;
+  }
+
+  // Only celebrate a newly earned target, once per shift and per local account/team.
+  function earnTarget(wasReached) {
+    if (wasReached || !targetReached() || state.celebratedDay === state.day) return false;
+    state.celebratedDay = state.day;
+    return true;
+  }
+
   function summary() {
     const { pph, productive } = totals();
     return {
@@ -98,7 +110,7 @@ function createShiftTools(owner, isActive) {
 
   function renderProductivity() {
     view.innerHTML = '<div class="shift-metric"><span>Items per hour</span><strong data-pph>—</strong>' +
-      '<progress max="100" value="0" aria-label="Progress toward target PPH"></progress><small data-pph-totals></small></div>' +
+      '<progress max="100" value="0" aria-label="Progress toward target PPH"></progress><span class="paper-cat-target" data-pph-target-reached hidden>Target reached!</span><small data-pph-totals></small></div>' +
       '<form data-batch><label>Items completed<input name="items" type="number" min="0" max="1000000" required></label>' +
       '<div class="shift-grid"><label>Minutes<input name="minutes" type="number" min="0" max="1440" value="0" required></label>' +
       '<label>Seconds<input name="seconds" type="number" min="0" max="59" value="0" required></label></div>' +
@@ -120,13 +132,17 @@ function createShiftTools(owner, isActive) {
         showNotice("Enter an item count and a batch duration greater than zero.");
         return;
       }
+      rollover(nowEastern(new Date()));
+      const wasReached = targetReached();
       state.batches.push({ id: Date.now() + ":" + Math.random(), items, seconds });
+      const achieved = earnTarget(wasReached);
       save();
       startedAt = 0;
       form.reset();
       drawProductivity();
       tick();
-      showNotice("Batch saved.");
+      showNotice(achieved ? "Batch saved. PPH target reached!" : "Batch saved.");
+      if (achieved) paperCat.celebrate(view);
     });
 
     view.querySelector("[data-stopwatch]").addEventListener("click", () => {
@@ -146,11 +162,17 @@ function createShiftTools(owner, isActive) {
     settings.addEventListener("submit", (event) => {
       event.preventDefault();
       if (!isActive()) return;
+      rollover(nowEastern(new Date()));
+      const wasReached = targetReached();
+      const priorTarget = state.target;
       state.target = Number(settings.elements.target.value);
       state.ic = Number(settings.elements.ic.value);
+      // IC adjustments can earn the milestone; lowering a target alone cannot trigger confetti.
+      const achieved = state.target === priorTarget && earnTarget(wasReached);
       save();
       drawProductivity();
-      showNotice("PPH settings saved.");
+      showNotice(achieved ? "PPH settings saved. Target reached!" : "PPH settings saved.");
+      if (achieved) paperCat.celebrate(view);
     });
     view.querySelector("[data-clear-batches]").addEventListener("click", () => {
       if (!isActive() || !confirm("Clear the personal batches for this shift?")) return;
@@ -169,6 +191,7 @@ function createShiftTools(owner, isActive) {
     const { items, seconds, productive, pph } = totals();
     metric.textContent = productive ? pph.toFixed(1) : "—";
     view.querySelector("progress").value = Math.min(100, pph / state.target * 100);
+    view.querySelector("[data-pph-target-reached]").hidden = !targetReached({ productive, pph });
     view.querySelector("[data-pph-totals]").textContent =
       items + " items · " + duration(seconds) + " logged · " + duration(productive) + " productive";
     const fields = view.querySelector("[data-pph-settings]").elements;

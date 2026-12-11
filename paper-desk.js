@@ -95,9 +95,11 @@ const paperDesk = (() => {
     const label = button.querySelector(".desk-cat-label");
     const [comments, website, markdowns] = grid.querySelectorAll(".desk-folder-face");
     let stop = null;
+    const mascot = paperCat.bindMascot(button, isOpen, () => stop?.());
 
     button.addEventListener("click", () => {
       if (!isOpen()) return;
+      if (mascot.wake()) return;
       if (stop) {
         stop();
         return;
@@ -124,6 +126,7 @@ const paperDesk = (() => {
       cat.setAttribute("aria-hidden", "true");
       cat.style.width = `${size}px`;
       grid.append(cat);
+      mascot.resetEyes();
       button.dataset.playing = "true";
       label.textContent = "Stop hide-and-seek";
 
@@ -138,6 +141,7 @@ const paperDesk = (() => {
         cat.remove();
         delete button.dataset.playing;
         label.textContent = "Play hide-and-seek";
+        mascot.activity();
       };
       stop = finish;
       window.addEventListener("resize", finish, { once: true });
@@ -201,7 +205,7 @@ const paperDesk = (() => {
           <div class="desk-filing">
             <div class="desk-filing-paper" aria-hidden="true"><span class="desk-paper-rules"></span><span class="desk-file-stamp">FILED</span></div>
             <button class="desk-cat-button" type="button">
-              <img src="./copy-cat.webp" alt="Copy Cat" width="240" height="240" decoding="async">
+              ${paperCat.mascotMarkup()}
               <span class="desk-cat-label">Play hide-and-seek</span>
             </button>
           </div>
@@ -268,7 +272,9 @@ const paperDesk = (() => {
         return;
       }
       notes.setAttribute("aria-busy", "true");
-      notes.replaceChildren(emptyNote("Loading your favorites…"));
+      const loading = emptyNote("");
+      loading.innerHTML = paperCat.loading("Loading your favorites…");
+      notes.replaceChildren(loading);
       try {
         const records = await getPinnedRecords(pins, account.team);
         if (isOpen()) notes.replaceChildren(...pins.map(pin => createNote(pin, records[pin.kind].get(pin.id))));

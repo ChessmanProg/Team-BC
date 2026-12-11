@@ -48,7 +48,7 @@ function renderOfficialBrandWebsite(content) {
     if (!isCurrent()) return false;
     const requestId = ++latestLoad;
     brands = null;
-    list.innerHTML = '<p class="muted">Loading brands…</p>';
+    list.innerHTML = paperCat.loading("Loading brands…");
     details.hidden = true;
     try {
       const loaded = [];

@@ -127,6 +127,8 @@ async function getUserTeams(user) {
   return { memberships, teams };
 }
 async function showTeamRequestChoice(user) {
+  paperCat.clearDesk();
+  paperCat.clearEffects();
   activeUser = user; activeMemberships = []; activeTeams = []; activeTeamKey = null;
   sessionStorage.removeItem("teamBcSelectedTeam");
   workspace.classList.add("hidden"); workspace.style.display = "none";
@@ -166,6 +168,8 @@ async function showTeamRequestChoice(user) {
   $("#request-signout").addEventListener("click", () => signOut());
 }
 function showTeamSelection() {
+  paperCat.clearDesk();
+  paperCat.clearEffects();
   paperMotion.cancelFlight();
   sessionStorage.removeItem("teamBcSelectedTeam");
   sessionStorage.removeItem("teamBcCurrentPage");
@@ -205,6 +209,8 @@ function enterTeam(teamKey, requestedPage = "desk") {
   renderPage(requestedPage);
 }
 function showAuthScreen() {
+  paperCat.clearDesk();
+  paperCat.clearEffects();
   paperMotion.cancelFlight();
   teamSelection.classList.add("hidden");
   workspace.classList.add("hidden"); workspace.style.display = "";
@@ -831,7 +837,7 @@ async function importBulkCoaching() {
 async function refreshRecordList(page) {
   const host = $("#records-list");
   if (!host) return;
-  host.innerHTML = '<p class="muted">Loading records…</p>';
+  host.innerHTML = paperCat.loading("Loading records…");
   try {
     recordsCache = await fetchRows(pageConfig[page].table);
     let visibleRows = recordsCache;
@@ -1100,7 +1106,7 @@ async function renderBCAIPage(content) {
   }
   async function loadBCAIGallery() {
     const gallery = $("#bc-ai-gallery");
-    gallery.innerHTML = '<p class="muted">Loading photos…</p>';
+    gallery.innerHTML = paperCat.loading("Loading photos…");
     try {
       const { data, error } = await supabaseClient.storage.from("bc-ai-photos").list(activeTeamKey, {limit:100, sortBy:{column:"created_at",order:"desc"}});
       if (error) throw error;
@@ -1356,7 +1362,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
     const request = ++latestLoad;
     entries = null;
     indexPanel.hidden = true;
-    list.innerHTML = `<p class="muted">Loading ${plural}…</p>`;
+    list.innerHTML = paperCat.loading(`Loading ${plural}…`);
     try {
       const { data, error } = await supabaseClient.from(table)
         .select(columns).eq("team_key", teamKey)
@@ -1562,7 +1568,9 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
             .eq("id", item.id).eq("team_key", teamKey).eq("created_by", userId)
             .select("id").maybeSingle();
           if (error) throw error;
+          if (!panel.isConnected || activeUser?.id !== userId || activeTeamKey !== teamKey) return;
           message(notice, data ? "Deleted." : "This " + entryLabel + " is no longer available.");
+          if (data) paperCat.shred(panel);
           await loadEntries();
         } catch (error) {
           message(notice, friendlyError(error));
@@ -1839,6 +1847,8 @@ async function renderQuickLinksPage(content, isCurrent) {
 
 async function renderPage(page) {
   if (!activeTeamKey) return showTeamSelection();
+  paperCat.clearDesk();
+  paperCat.clearEffects();
   const request = ++pageRequest;
   const team = activeTeamKey;
   const user = activeUser.id;
@@ -1859,7 +1869,7 @@ async function renderPage(page) {
   const requestNav = $("#team-requests-nav");
   if (requestNav) requestNav.classList.toggle("hidden", !canManageActiveTeam());
   const content = $("#page-content");
-  content.innerHTML = '<section class="content-panel"><p class="muted">Loading…</p></section>';
+  content.innerHTML = '<section class="content-panel">' + paperCat.loading("Loading…") + '</section>';
   try {
     if (page === "desk") paperDesk.render(content);
     else if (page === "overview") await renderOverview(content, isCurrent);
