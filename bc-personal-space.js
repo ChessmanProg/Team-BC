@@ -45,6 +45,7 @@ function applyColors() {
   const background = paperTint(s.backgroundColor);
   const box = paperTint(s.boxColor);
   ws.style.setProperty("--bc4-workspace-background", background ? "var(--paper-grain), " + background : "");
+  ws.style.setProperty("--bc4-desk-tint", background);
   ws.style.setProperty("--bc4-sidebar-color", paperTint(s.sidebarColor));
   const root = document.documentElement;
   root.style.setProperty("--bc4-box-color", box);

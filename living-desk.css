@@ -1,0 +1,307 @@
+/* The approved Living Desk: open space, a small changing window, and a quiet lamp.
+   All atmosphere selectors are scoped to the Desk route, not the working tools. */
+#workspace[data-workspace-page="desk"] {
+  max-width: none;
+  --desk-max-width: 76rem;
+  --desk-night-color: #1b2944;
+  --desk-night-ink: #fff0d7;
+  --desk-night-muted: #dfd7cb;
+  --desk-night-grain: repeating-linear-gradient(28deg, #ffffff04 0 1px, transparent 1px 5px);
+}
+@supports (color: color-mix(in srgb, #000, #fff)) {
+  #workspace[data-workspace-page="desk"] {
+    --desk-night-color: color-mix(in srgb, #1b2944 86%, var(--bc4-desk-tint, #1b2944) 14%);
+  }
+}
+#workspace[data-workspace-page="desk"] .workspace-main {
+  padding-block-start: clamp(18px, 2.7vw, 42px);
+}
+#workspace[data-workspace-page="desk"] .page-head,
+#workspace[data-workspace-page="desk"] .paper-desk {
+  max-width: var(--desk-max-width);
+}
+#workspace[data-workspace-page="desk"] .page-head {
+  min-height: clamp(90px, 9vw, 138px);
+  margin-block: 0 clamp(14px, 2.3vw, 30px);
+  align-items: center;
+  flex-direction: row;
+}
+#workspace[data-workspace-page="desk"] .page-head > div:first-child { min-width: 0; }
+#workspace[data-workspace-page="desk"] #page-title {
+  font-size: clamp(2.3rem, 4.8vw, 4.5rem);
+  padding-bottom: .21em;
+}
+#workspace[data-workspace-page="desk"] #page-subtitle {
+  margin-top: 4px;
+  font: italic 600 clamp(.95rem, 1.5vw, 1.22rem)/1.4 var(--heading);
+}
+.desk-daylight-window {
+  flex: 0 0 auto;
+  position: relative;
+  width: clamp(6.5rem, 17vw, 15rem);
+  aspect-ratio: 480 / 260;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(2px 5px 4px #4f322536);
+}
+.desk-daylight-window img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.desk-window-night { opacity: 0; }
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-window-day { opacity: 0; }
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-window-night { opacity: 1; }
+.desk-et-clock {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  min-height: 34px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper-grain), #fff7e8;
+  color: #60442d;
+  font: 700 .78rem/1.2 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.desk-et-clock::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background:
+    linear-gradient(currentColor, currentColor) 50% 18% / 1.5px 5px no-repeat,
+    linear-gradient(currentColor, currentColor) 50% 50% / 4px 1.5px no-repeat;
+}
+
+/* Compact cards with the same real folder targets, leaving space between them. */
+#workspace[data-workspace-page="desk"] .desk-folders {
+  max-width: 72rem;
+  margin-inline: auto;
+  column-gap: clamp(20px, 4vw, 4rem);
+  row-gap: clamp(11px, 1.7vw, 24px);
+  padding-block-start: 12px;
+}
+#workspace[data-workspace-page="desk"] .desk-folder:not(.desk-folder-compact) { padding-top: 27px; }
+#workspace[data-workspace-page="desk"] .desk-folder:not(.desk-folder-compact)::before { top: 3px; }
+#workspace[data-workspace-page="desk"] .desk-folder:not(.desk-folder-compact)::after { top: 11px; }
+#workspace[data-workspace-page="desk"] .desk-folder-face {
+  min-height: clamp(7.8rem, 12vw, 10.65rem);
+  padding: clamp(13px, 1.7vw, 22px) clamp(12px, 1.8vw, 25px) 30px;
+  font-size: clamp(1.2rem, 2.05vw, 2.05rem);
+}
+#workspace[data-workspace-page="desk"] .desk-folder-art { width: clamp(2.25rem, 4.6vw, 4.25rem); }
+#workspace[data-workspace-page="desk"] .desk-folder-checklist { width: clamp(2rem, 3.8vw, 3.5rem); }
+#workspace[data-workspace-page="desk"] .desk-folder-compact { padding-top: 16px; }
+#workspace[data-workspace-page="desk"] .desk-folder-compact::before { top: 4px; height: 24px; }
+#workspace[data-workspace-page="desk"] .desk-folder-compact::after { top: 9px; }
+#workspace[data-workspace-page="desk"] .desk-folder-compact .desk-folder-face {
+  min-height: clamp(3.25rem, 4.7vw, 4.2rem);
+  grid-template-columns: minmax(0, 1fr);
+  padding: 10px 46px 10px clamp(12px, 1.5vw, 22px);
+  font-size: clamp(1rem, 1.5vw, 1.42rem);
+}
+#workspace[data-workspace-page="desk"] .desk-folder-compact .desk-folder-art { display: none; }
+#workspace[data-workspace-page="desk"] .desk-board {
+  gap: clamp(20px, 4vw, 60px);
+  margin-block-start: clamp(30px, 4.1vw, 58px);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+#workspace[data-workspace-page="desk"] .desk-favorites h2 {
+  font-size: clamp(1.55rem, 2.5vw, 2.12rem);
+  margin-bottom: 14px;
+}
+#workspace[data-workspace-page="desk"] .desk-notes { max-width: 31rem; gap: clamp(13px, 1.8vw, 24px); }
+#workspace[data-workspace-page="desk"] .desk-note { padding: 14px 13px 11px; }
+
+#workspace[data-workspace-page="desk"] .desk-filing {
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.03fr) minmax(0, .63fr);
+  align-items: end;
+  gap: clamp(5px, 1vw, 14px);
+  width: min(100%, 29rem);
+  margin-inline: auto 0;
+  padding-block-start: 12px;
+  padding-block-end: 12px;
+}
+#workspace[data-workspace-page="desk"] .desk-filing-paper {
+  width: 100%;
+  max-width: 10.8rem;
+  padding: 9%;
+  margin-bottom: 23px;
+}
+#workspace[data-workspace-page="desk"] .desk-filing-paper .desk-file-stamp {
+  font-size: clamp(.84rem, 1.8vw, 1.48rem);
+  border-width: 3px;
+}
+#workspace[data-workspace-page="desk"] .desk-cat-stage {
+  width: 100%;
+  max-width: 10.5rem;
+  margin-inline-start: 0;
+}
+.desk-filing-lamp {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 256 / 319;
+  margin-bottom: 22px;
+  pointer-events: none;
+  user-select: none;
+}
+.desk-filing-lamp img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(1px 3px 2px #50311e2c);
+}
+.desk-filing-lamp::after {
+  content: "";
+  position: absolute;
+  top: 31.8%;
+  left: 27%;
+  width: 26%;
+  height: 14%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 45% 38%, #fffbe0 13%, #ffe29c 44%, #eeb65a 68%, #f2b05400 76%);
+  transform: rotate(18deg);
+  opacity: 0;
+}
+#workspace[data-workspace-page="desk"] .desk-filing::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 26% -1% 4% 25%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 76% 77%, #ffc16e39, #ffc16e0b 44%, transparent 70%),
+    radial-gradient(ellipse at 76% 37%, #ffc16e28, transparent 57%);
+  opacity: 0;
+}
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-filing::before,
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-filing-lamp::after { opacity: 1; }
+
+/* Night ink is local to headings, the clock and header controls. All real tools,
+   dialogs, notes, custom boxes, and the Tools dropdown retain their usual colors. */
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .workspace-main {
+  background:
+    var(--desk-night-grain),
+    radial-gradient(ellipse at 58% 26%, #ffffff06, transparent 60%),
+    var(--desk-night-color);
+}
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-topbar.topbar {
+  background: var(--desk-night-grain), var(--desk-night-color);
+  border-color: #73819c45;
+  box-shadow: 0 3px 10px #13213c40;
+}
+#workspace[data-workspace-page="desk"][data-desk-light="night"] :is(
+  .page-head h1, .desk-favorites h2, .desk-topbar > .side-brand
+) { color: var(--desk-night-ink); }
+#workspace[data-workspace-page="desk"][data-desk-light="night"] #page-title::after { background: #dc8e71; }
+#workspace[data-workspace-page="desk"][data-desk-light="night"] :is(
+  #page-subtitle, #workspace-notice, .desk-favorites > .notice
+) { color: var(--desk-night-muted); }
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-topbar :is(
+  .nexus-tools > .nexus-tool, .desk-tools > summary, .desk-et-clock
+) {
+  color: var(--desk-night-ink);
+  background: #33435f;
+  border-color: #7483a16e;
+  box-shadow: 0 2px 0 #111b2b2e;
+}
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-topbar :is(
+  .nexus-tools > .nexus-tool:hover, .desk-tools > summary:hover, .desk-tools[open] > summary
+) { background: #4a5971; border-color: #9aa6bc; }
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-topbar .nexus-tools kbd { color: #e0d9cd; }
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-button { color: #f5d7ad; }
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-zzz { color: #f1dbb7; }
+#workspace[data-workspace-page="desk"][data-desk-light="night"] :is(
+  #page-title:focus-visible, #desk-favorites-title:focus-visible, .desk-folder:focus-visible,
+  .desk-cat-button:focus-visible, .desk-topbar > .nexus-tool:focus-visible,
+  .desk-topbar .nexus-tools > .nexus-tool:focus-visible, .desk-tools > summary:focus-visible
+) { outline-color: #efc18c; }
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-folder-face { box-shadow: 1px 4px 0 #0f1a306b, 0 9px 15px #0b18273b; }
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-note { box-shadow: 2px 4px 0 #0d172e6b, 0 6px 13px #0b18273b; }
+
+/* Nighttime costume variants preserve sleeping, wake-up, and cursor-following behavior. */
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-stage[data-night-curious-ready] .desk-cat-original { display: none; }
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-stage[data-night-curious-ready] .desk-cat-night-curious { display: block; }
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-stage[data-night-curious-ready] .desk-cat-eye { left: 38.5%; top: 28.5%; }
+#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-stage[data-night-curious-ready] .desk-cat-eye + .desk-cat-eye { left: 57.1%; top: 29.2%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"] :is(.desk-window-day, .desk-window-night),
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"] .desk-filing-lamp::after,
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"] .desk-filing::before { transition: opacity .6s ease-in-out; }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"] :is(
+    .workspace-main, .desk-topbar.topbar
+  ) { transition: background-color .45s ease, color .25s ease; }
+
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-button[data-cat-mood="awake"] .desk-cat-stage[data-night-curious-ready] .desk-cat-curious { display: none; }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-button[data-cat-mood="awake"] .desk-cat-stage[data-night-curious-ready] .desk-cat-eyes { display: block; }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-button[data-cat-mood="sleeping"] .desk-cat-stage:is([data-sleep-ready], [data-night-sleep-ready]) .desk-cat-night-curious,
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-button[data-cat-mood="waking"] .desk-cat-stage:is([data-startled-ready], [data-night-startled-ready]) .desk-cat-night-curious { display: none; }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-button[data-cat-mood="sleeping"] .desk-cat-stage[data-night-sleep-ready] :is(.desk-cat-sleep, .desk-cat-original),
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-button[data-cat-mood="waking"] .desk-cat-stage[data-night-startled-ready] :is(.desk-cat-startled, .desk-cat-original) { display: none; }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-button[data-cat-mood="sleeping"] .desk-cat-stage[data-night-sleep-ready] .desk-cat-night-sleep {
+    display: block;
+    transform-origin: 50% 87%;
+    animation: paper-cat-nap 3.3s ease-in-out infinite;
+  }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-button[data-cat-mood="waking"] .desk-cat-stage[data-night-startled-ready] .desk-cat-night-startled {
+    display: block;
+    animation: paper-cat-jolt 850ms ease-out both;
+  }
+}
+html[data-nexus-focus="on"] #workspace[data-workspace-page="desk"] :is(.desk-daylight-window, .desk-filing-lamp) { visibility: hidden; }
+html[data-nexus-focus="on"] #workspace[data-workspace-page="desk"] .desk-filing::before { opacity: 0; }
+
+@media (max-width: 960px) {
+  #workspace[data-workspace-page="desk"] .desk-folders { column-gap: 18px; }
+  #workspace[data-workspace-page="desk"] .desk-folder-face { gap: 7px; }
+  #workspace[data-workspace-page="desk"] .desk-folder-art { width: 2.6rem; }
+  #workspace[data-workspace-page="desk"] .desk-folder-checklist { width: 2.25rem; }
+}
+@media (min-width: 741px) and (max-height: 800px) {
+  #workspace[data-workspace-page="desk"] .workspace-main { padding-block-start: 20px; padding-block-end: 30px; }
+  #workspace[data-workspace-page="desk"] .page-head { min-height: 98px; margin-block-end: 16px; }
+  #workspace[data-workspace-page="desk"] .desk-daylight-window { width: min(18vw, 12rem); }
+  #workspace[data-workspace-page="desk"] .desk-folder-face { min-height: clamp(7.8rem, 11vw, 9.3rem); }
+  #workspace[data-workspace-page="desk"] .desk-folder-compact .desk-folder-face { min-height: 3.45rem; }
+  #workspace[data-workspace-page="desk"] .desk-board { margin-block-start: 31px; }
+}
+@media (max-width: 740px) {
+  #workspace[data-workspace-page="desk"] .workspace-main { padding-block-start: 20px; }
+  #workspace[data-workspace-page="desk"] .page-head { min-height: 68px; gap: 8px; margin-block-end: 12px; }
+  #workspace[data-workspace-page="desk"] #page-title { font-size: clamp(2.05rem, 6.6vw, 3.4rem); }
+  .desk-daylight-window { width: clamp(5.1rem, 22vw, 8.5rem); }
+  #workspace[data-workspace-page="desk"] .desk-folders { row-gap: 11px; }
+  #workspace[data-workspace-page="desk"] .desk-folder-face {
+    min-height: 5.55rem;
+    padding: 12px 48px 12px 15px;
+    font-size: clamp(1.24rem, 4vw, 1.5rem);
+  }
+  #workspace[data-workspace-page="desk"] .desk-folder-compact .desk-folder-face {
+    min-height: 3.5rem;
+    font-size: 1.16rem;
+  }
+  #workspace[data-workspace-page="desk"] .desk-board { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  #workspace[data-workspace-page="desk"] .desk-filing { max-width: 23rem; margin-inline: auto; gap: 10px; }
+  #workspace[data-workspace-page="desk"] .desk-filing-paper .desk-file-stamp { font-size: clamp(.86rem, 3.5vw, 1.3rem); }
+}
+@media (max-width: 530px) {
+  #workspace[data-workspace-page="desk"] .desk-topbar .nexus-tools kbd { display: none; }
+  .desk-et-clock { margin-inline-start: auto; font-size: .74rem; padding: 5px 7px; }
+  #workspace[data-workspace-page="desk"] .desk-daylight-window { width: clamp(4.5rem, 23vw, 6.5rem); }
+  #workspace[data-workspace-page="desk"] .desk-filing-paper { margin-bottom: 20px; }
+}

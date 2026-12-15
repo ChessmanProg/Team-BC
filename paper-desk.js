@@ -208,6 +208,7 @@ const paperDesk = (() => {
               ${paperCat.mascotMarkup()}
               <span class="desk-cat-label">Play hide-and-seek</span>
             </button>
+            <span class="desk-filing-lamp" aria-hidden="true"><img src="./desk-lamp.webp" width="256" height="319" alt="" decoding="async"></span>
           </div>
         </div>
       </section>`;
@@ -218,6 +219,7 @@ const paperDesk = (() => {
     const favoritesTitle = desk.querySelector("#desk-favorites-title");
     const isOpen = () => desk.isConnected && isCurrent(account);
     bindHideAndSeek(desk, isOpen);
+    livingDesk.start(desk, isOpen);
     for (const folder of desk.querySelectorAll("[data-desk-page]")) {
       folder.addEventListener("click", () => { if (isOpen()) openWorkspacePage(folder.dataset.deskPage, folder); });
     }

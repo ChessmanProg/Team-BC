@@ -127,6 +127,7 @@ async function getUserTeams(user) {
   return { memberships, teams };
 }
 async function showTeamRequestChoice(user) {
+  livingDesk.stop();
   paperCat.clearDesk();
   paperCat.clearEffects();
   activeUser = user; activeMemberships = []; activeTeams = []; activeTeamKey = null;
@@ -168,6 +169,7 @@ async function showTeamRequestChoice(user) {
   $("#request-signout").addEventListener("click", () => signOut());
 }
 function showTeamSelection() {
+  livingDesk.stop();
   paperCat.clearDesk();
   paperCat.clearEffects();
   paperMotion.cancelFlight();
@@ -209,6 +211,7 @@ function enterTeam(teamKey, requestedPage = "desk") {
   renderPage(requestedPage);
 }
 function showAuthScreen() {
+  livingDesk.stop();
   paperCat.clearDesk();
   paperCat.clearEffects();
   paperMotion.cancelFlight();
@@ -1847,6 +1850,7 @@ async function renderQuickLinksPage(content, isCurrent) {
 
 async function renderPage(page) {
   if (!activeTeamKey) return showTeamSelection();
+  livingDesk.stop();
   paperCat.clearDesk();
   paperCat.clearEffects();
   const request = ++pageRequest;

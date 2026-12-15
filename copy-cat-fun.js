@@ -9,10 +9,13 @@ const paperCat = (() => {
     return `<span class="desk-cat-stage" aria-hidden="true">
       <img class="desk-cat-original" src="./copy-cat.webp" width="240" height="240" alt="" decoding="async">
       <img class="desk-cat-curious" src="./copy-cat-curious.webp" width="320" height="320" alt="" decoding="async">
+      <img class="desk-cat-night-curious" src="./copy-cat-night-curious.webp" width="320" height="320" alt="" decoding="async">
       <span class="desk-cat-eyes"><i class="desk-cat-eye"><i></i></i><i class="desk-cat-eye"><i></i></i></span>
       <img class="desk-cat-sleep" src="./copy-cat-sleep.webp" width="320" height="320" alt="" decoding="async">
+      <img class="desk-cat-night-sleep" src="./copy-cat-night-sleep.webp" width="320" height="320" alt="" decoding="async">
       <span class="desk-cat-zzz"><i>z</i><i>z</i><i>Z</i></span>
       <img class="desk-cat-startled" src="./copy-cat-startled.webp" width="320" height="320" alt="" decoding="async">
+      <img class="desk-cat-night-startled" src="./copy-cat-night-startled.webp" width="320" height="320" alt="" decoding="async">
     </span>`;
   }
 
@@ -119,7 +122,7 @@ const paperCat = (() => {
       } else restartIdle();
     }
     mood("awake");
-    for (const pose of ["curious", "sleep", "startled"]) {
+    for (const pose of ["curious", "sleep", "startled", "night-curious", "night-sleep", "night-startled"]) {
       const image = stage.querySelector(".desk-cat-" + pose);
       const ready = () => {
         if (image.complete && image.naturalWidth) stage.setAttribute("data-" + pose + "-ready", "");
