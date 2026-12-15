@@ -208,7 +208,7 @@ const paperDesk = (() => {
               ${paperCat.mascotMarkup()}
               <span class="desk-cat-label">Play hide-and-seek</span>
             </button>
-            <span class="desk-filing-lamp" aria-hidden="true"><img src="./desk-lamp.webp" width="256" height="319" alt="" decoding="async"></span>
+            <button class="desk-filing-lamp" type="button" aria-label="Desk lamp" aria-pressed="false" title="Turn desk lamp on"><img src="./desk-lamp.webp" width="256" height="319" alt="" decoding="async"></button>
           </div>
         </div>
       </section>`;

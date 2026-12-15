@@ -53,6 +53,78 @@
   object-fit: contain;
 }
 .desk-window-night { opacity: 0; }
+
+/* Glass-only overlays: they occupy no additional space and do not intercept clicks. */
+.desk-window-weather, .desk-window-starlight { display: none; }
+.desk-window-weather, .desk-window-starlight, .desk-sky-pane {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.desk-sky-left {
+  clip-path: polygon(9.5% 82%, 9.5% 60%, 12% 43%, 17% 32%, 24% 23%, 34% 17%, 47.5% 16%, 47.5% 82%);
+}
+.desk-sky-right {
+  clip-path: polygon(52% 16%, 64% 18%, 75% 25%, 83% 35%, 88% 48%, 89% 62%, 89% 82%, 52% 82%);
+}
+.desk-drifting-cloud {
+  position: absolute;
+  top: 23%;
+  left: 7%;
+  width: 13.5%;
+  height: auto;
+  fill: #fff5df;
+  filter: drop-shadow(0 1px 1px #576b8640);
+  opacity: 0;
+}
+.desk-sky-right .desk-drifting-cloud { top: 45%; left: 51%; width: 12%; }
+@keyframes desk-cloud-left {
+  0% { left: 7%; opacity: 0; }
+  15%, 75% { opacity: .78; }
+  100% { left: 40%; opacity: 0; }
+}
+@keyframes desk-cloud-right {
+  0% { left: 50%; opacity: 0; }
+  18%, 73% { opacity: .7; }
+  100% { left: 84%; opacity: 0; }
+}
+.desk-star {
+  position: absolute;
+  width: 10%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, #fff5c9c9 0%, #ffe5a359 29%, #ffd36b13 55%, transparent 72%);
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+/* Star glows sit exactly over the original yellow cut-paper stars. */
+.desk-star-one { left: 29.6%; top: 48.8%; width: 9%; }
+.desk-star-two { left: 39.8%; top: 34.6%; width: 12%; }
+.desk-star-three { left: 58.3%; top: 53.5%; width: 9%; }
+@keyframes desk-star-twinkle {
+  0%, 100% { opacity: .07; }
+  50% { opacity: .76; }
+}
+.desk-meteor {
+  position: absolute;
+  left: 17%;
+  top: 30%;
+  width: 8.5%;
+  height: max(1px, .35vw);
+  max-height: 2px;
+  border-radius: 100%;
+  transform: rotate(31deg);
+  background: linear-gradient(90deg, transparent, #ffe5b6 85%, #fffdf1 100%);
+  box-shadow: 2px 0 3px #ffedc259;
+  opacity: 0;
+}
+@keyframes desk-shooting-star {
+  0%, 19% { left: 17%; top: 30%; opacity: 0; }
+  20% { opacity: .9; }
+  23% { left: 35%; top: 53%; opacity: .8; }
+  24%, 100% { left: 43%; top: 64%; opacity: 0; }
+}
 #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-window-day { opacity: 0; }
 #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-window-night { opacity: 1; }
 .desk-et-clock {
@@ -153,7 +225,13 @@
   min-width: 0;
   aspect-ratio: 256 / 319;
   margin-bottom: 22px;
-  pointer-events: none;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
   user-select: none;
 }
 .desk-filing-lamp img {
@@ -188,8 +266,9 @@
     radial-gradient(ellipse at 76% 37%, #ffc16e28, transparent 57%);
   opacity: 0;
 }
-#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-filing::before,
-#workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-filing-lamp::after { opacity: 1; }
+html:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"] .paper-desk[data-lamp-on="true"] .desk-filing::before,
+#workspace[data-workspace-page="desk"] .paper-desk[data-lamp-on="true"] .desk-filing-lamp::after { opacity: 1; }
+.desk-filing-lamp:hover img { filter: drop-shadow(1px 3px 2px #50311e2c) brightness(1.05); }
 
 /* Night ink is local to headings, the clock and header controls. All real tools,
    dialogs, notes, custom boxes, and the Tools dropdown retain their usual colors. */
@@ -227,7 +306,7 @@
 #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-zzz { color: #f1dbb7; }
 #workspace[data-workspace-page="desk"][data-desk-light="night"] :is(
   #page-title:focus-visible, #desk-favorites-title:focus-visible, .desk-folder:focus-visible,
-  .desk-cat-button:focus-visible, .desk-topbar > .nexus-tool:focus-visible,
+  .desk-cat-button:focus-visible, .desk-filing-lamp:focus-visible, .desk-topbar > .nexus-tool:focus-visible,
   .desk-topbar .nexus-tools > .nexus-tool:focus-visible, .desk-tools > summary:focus-visible
 ) { outline-color: #efc18c; }
 #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-folder-face { box-shadow: 1px 4px 0 #0f1a306b, 0 9px 15px #0b18273b; }
@@ -240,6 +319,28 @@
 #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-cat-stage[data-night-curious-ready] .desk-cat-eye + .desk-cat-eye { left: 57.1%; top: 29.2%; }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Only the visible scene animates; no JS interval or extra requests. */
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="day"] .desk-window-weather,
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-window-starlight {
+    display: block;
+  }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="day"] .desk-sky-left .desk-drifting-cloud {
+    animation: desk-cloud-left 26s linear -8s infinite;
+  }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="day"] .desk-sky-right .desk-drifting-cloud {
+    animation: desk-cloud-right 33s linear -19s infinite;
+  }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-star {
+    animation: desk-star-twinkle 5.5s ease-in-out infinite;
+  }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-star-two { animation-duration: 7s; animation-delay: -2s; }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-star-three { animation-duration: 6.2s; animation-delay: -4s; }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light="night"] .desk-meteor {
+    animation: desk-shooting-star 38s linear infinite;
+  }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"][data-desk-light] .desk-daylight-window[data-paused] :is(.desk-drifting-cloud, .desk-star, .desk-meteor) { animation-play-state: paused; }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"] .desk-filing-lamp:active img { transform: rotate(-3deg) scale(.96); }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"] .desk-filing-lamp img { transition: transform .15s ease-out; }
   html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"] :is(.desk-window-day, .desk-window-night),
   html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"] .desk-filing-lamp::after,
   html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"] .desk-filing::before { transition: opacity .6s ease-in-out; }
