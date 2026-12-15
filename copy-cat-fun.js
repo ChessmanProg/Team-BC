@@ -32,9 +32,10 @@ const paperCat = (() => {
     const listeners = [];
     let idle, waking, frame;
     let disposed = false;
+    let lampTask = false;
     let pointer = null;
     const visible = () => !disposed && isOpen() && !document.hidden;
-    const active = () => visible() && paperMotion.enabled();
+    const active = () => visible() && paperMotion.enabled() && !lampTask;
 
     function listen(node, type, handler, options) {
       node.addEventListener(type, handler, options);
@@ -42,7 +43,7 @@ const paperCat = (() => {
     }
     function mood(value, caption = "Play hide-and-seek") {
       button.dataset.catMood = value;
-      if (!button.dataset.playing) label.textContent = caption;
+      if (!button.dataset.playing && !lampTask) label.textContent = caption;
     }
     function cancelIdle() {
       if (idle !== undefined) clearTimeout(idle);
@@ -93,6 +94,7 @@ const paperCat = (() => {
       }
     }
     function wake() {
+      if (lampTask) return true;
       if (button.dataset.catMood === "awake") return false;
       if (!active()) {
         mood("awake");
@@ -108,6 +110,28 @@ const paperCat = (() => {
         restartIdle();
       }, 1200);
       return true;
+    }
+    function beginLampTask() {
+      if (!active()) return false;
+      stopPlaying?.();
+      cancelIdle();
+      if (waking !== undefined) clearTimeout(waking);
+      waking = undefined;
+      resetEyes();
+      lampTask = true;
+      mood("awake");
+      button.dataset.catTask = "lamp";
+      button.setAttribute("aria-disabled", "true");
+      label.textContent = "At the lamp…";
+      return true;
+    }
+    function endLampTask() {
+      if (!lampTask) return;
+      lampTask = false;
+      delete button.dataset.catTask;
+      button.removeAttribute("aria-disabled");
+      mood("awake");
+      if (!disposed) restartIdle();
     }
     function sync() {
       if (!paperMotion.enabled() || !isOpen()) {
@@ -149,8 +173,9 @@ const paperCat = (() => {
       if (waking !== undefined) clearTimeout(waking);
       resetEyes();
       stopPlaying?.();
+      endLampTask();
     };
-    return { wake, activity, resetEyes };
+    return { wake, activity, resetEyes, beginLampTask, endLampTask };
   }
 
   function loading(text) {

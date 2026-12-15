@@ -180,6 +180,7 @@ const paperDesk = (() => {
         timeout = setTimeout(finish, 1800);
       }
     });
+    return mascot;
   }
 
   function render(content) {
@@ -208,7 +209,7 @@ const paperDesk = (() => {
               ${paperCat.mascotMarkup()}
               <span class="desk-cat-label">Play hide-and-seek</span>
             </button>
-            <button class="desk-filing-lamp" type="button" aria-label="Desk lamp" aria-pressed="false" title="Turn desk lamp on"><img src="./desk-lamp.webp" width="256" height="319" alt="" decoding="async"></button>
+            <button class="desk-filing-lamp" type="button" aria-label="Desk lamp" aria-pressed="false" title="Turn desk lamp on"><img src="./desk-lamp.webp" width="256" height="319" alt="" decoding="async"><span class="desk-lamp-switch" aria-hidden="true"></span></button>
           </div>
         </div>
       </section>`;
@@ -218,8 +219,8 @@ const paperDesk = (() => {
     const notice = desk.querySelector("[data-desk-notice]");
     const favoritesTitle = desk.querySelector("#desk-favorites-title");
     const isOpen = () => desk.isConnected && isCurrent(account);
-    bindHideAndSeek(desk, isOpen);
-    livingDesk.start(desk, isOpen);
+    const mascot = bindHideAndSeek(desk, isOpen);
+    livingDesk.start(desk, isOpen, mascot);
     for (const folder of desk.querySelectorAll("[data-desk-page]")) {
       folder.addEventListener("click", () => { if (isOpen()) openWorkspacePage(folder.dataset.deskPage, folder); });
     }

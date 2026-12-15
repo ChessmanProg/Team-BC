@@ -406,3 +406,57 @@ html[data-nexus-focus="on"] #workspace[data-workspace-page="desk"] .desk-filing:
   #workspace[data-workspace-page="desk"] .desk-daylight-window { width: clamp(4.5rem, 23vw, 6.5rem); }
   #workspace[data-workspace-page="desk"] .desk-filing-paper { margin-bottom: 20px; }
 }
+
+/* Copy Cat's short lamp errand uses the actual filing-area geometry. */
+#workspace[data-workspace-page="desk"] .desk-cat-button[data-cat-task="lamp"] .desk-cat-stage { visibility: hidden; }
+#workspace[data-workspace-page="desk"] .desk-cat-button[data-cat-task="lamp"] { cursor: default; }
+.desk-lamp-switch {
+  position: absolute;
+  z-index: 2;
+  top: 29%;
+  left: 26%;
+  width: 9%;
+  min-width: 5px;
+  aspect-ratio: 1.05;
+  border: 1px solid #895a39;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #f9dfaa, #c98a4d 70%);
+  box-shadow: 1px 1px 0 #75472e40;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.desk-lamp-runner {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  user-select: none;
+  transform-origin: 50% 92%;
+}
+.desk-lamp-cat-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--lamp-cat-sheet) 0% center / 300% 100% no-repeat;
+  filter: drop-shadow(1px 3px 2px #3d2b2333);
+  transform-origin: center;
+}
+.desk-lamp-runner[data-phase="reach"] .desk-lamp-cat-art { background-position: 100% center; }
+.desk-lamp-runner[data-direction="back"] .desk-lamp-cat-art { transform: scaleX(-1); }
+@keyframes desk-lamp-footsteps {
+  0% { background-position: 0% center; }
+  50%, 100% { background-position: 50% center; }
+}
+@keyframes desk-lamp-press {
+  0%, 100% { transform: translate(-50%, -50%); }
+  38% { transform: translate(-50%, -50%) scale(.72); background-color: #ae7740; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"] .desk-lamp-runner[data-phase="walk"] .desk-lamp-cat-art {
+    animation: desk-lamp-footsteps 250ms steps(1, end) infinite;
+  }
+  html[data-bc-motion="on"]:not([data-nexus-focus="on"]) #workspace[data-workspace-page="desk"] .desk-filing-lamp[data-tapping] .desk-lamp-switch {
+    animation: desk-lamp-press 180ms ease-in-out both;
+  }
+}
+html:is([data-bc-motion="off"], [data-nexus-focus="on"]) .desk-lamp-runner { display: none; }
+@media (prefers-reduced-motion: reduce) { .desk-lamp-runner { display: none; } }

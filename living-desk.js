@@ -22,13 +22,23 @@ const livingDesk = (() => {
     previous?.();
   }
 
-  function start(desk, isOpen) {
+  function start(desk, isOpen, mascot) {
     stop();
     const ws = document.getElementById("workspace");
     const topbar = ws.querySelector(".desk-topbar");
     const heading = ws.querySelector(".page-head");
     const subtitle = document.getElementById("page-subtitle");
     const lamp = desk.querySelector(".desk-filing-lamp");
+    const filing = desk.querySelector(".desk-filing");
+    const home = desk.querySelector(".desk-cat-stage");
+    const lampSwitch = lamp.querySelector(".desk-lamp-switch");
+    // Preload small, aligned three-frame sprite sheets once, with no forced delay.
+    const sheets = Object.fromEntries(["day", "night"].map(light => {
+      const image = document.createElement("img");
+      image.src = "./copy-cat-lamp-" + light + ".webp";
+      image.decoding = "async";
+      return [light, image];
+    }));
     const clock = document.createElement("time");
     clock.id = "desk-et-clock";
     clock.className = "desk-et-clock";
@@ -50,16 +60,158 @@ const livingDesk = (() => {
 
     let timer;
     let stopped = false;
+    let desiredLampOn = false;
+    let errand = null;
+    const lampIsOn = () => desk.dataset.lampOn === "true";
     function setLamp(on) {
       desk.dataset.lampOn = String(on);
       lamp.setAttribute("aria-pressed", String(on));
       lamp.title = on ? "Turn desk lamp off" : "Turn desk lamp on";
     }
+    function finishErrand(applyLatest) {
+      const trip = errand;
+      if (!trip) return;
+      errand = null;
+      trip.animation?.cancel();
+      trip.runner.remove();
+      delete lamp.dataset.tapping;
+      lamp.removeAttribute("aria-busy");
+      if (applyLatest && !stopped && isOpen()) setLamp(desiredLampOn);
+      mascot.endLampTask();
+    }
+
+    function translate(x, y, tilt = 0) {
+      return `translate(${x}px, ${y}px) rotate(${tilt}deg)`;
+    }
+
+    function steps(from, to, duration, size) {
+      const count = Math.max(4, Math.round(duration / 130) * 2);
+      return Array.from({ length: count + 1 }, (_, i) => {
+        const progress = i / count;
+        const lifting = i % 2 === 1 && i !== count;
+        return {
+          offset: progress,
+          transform: translate(
+            from.x + (to.x - from.x) * progress,
+            from.y + (to.y - from.y) * progress - (lifting ? Math.min(4.5, size * .035) : 0),
+            i === 0 || i === count ? 0 : lifting ? -2.5 : 1.5
+          ),
+        };
+      });
+    }
+
+    async function move(trip, frames, duration, easing = "linear") {
+      if (errand !== trip) return false;
+      try {
+        const animation = trip.runner.animate(frames, { duration, easing, fill: "both" });
+        trip.animation = animation;
+        await animation.finished;
+        if (errand !== trip) return false;
+        trip.runner.style.transform = frames.at(-1).transform;
+        trip.animation = null;
+        animation.cancel();
+        return true;
+      } catch {
+        if (errand === trip) finishErrand(true);
+        return false;
+      }
+    }
+
+    async function walkToLamp() {
+      if (errand || stopped || !isOpen()) return;
+      // If motion is disabled or the artwork has not decoded, the lamp still works.
+      const light = ws.dataset.deskLight === "night" ? "night" : "day";
+      const sheet = sheets[light];
+      if (!paperMotion.enabled() || document.hidden || !sheet.complete || !sheet.naturalWidth) {
+        setLamp(desiredLampOn);
+        return;
+      }
+      const runner = document.createElement("span");
+      if (typeof runner.animate !== "function" || !mascot.beginLampTask()) {
+        setLamp(desiredLampOn);
+        return;
+      }
+      // Measure after the cat has left hide-and-seek/sleep and its label has settled.
+      const deskBox = filing.getBoundingClientRect();
+      const catBox = home.getBoundingClientRect();
+      const switchBox = lampSwitch.getBoundingClientRect();
+      const size = Math.min(catBox.width, catBox.height);
+      const originX = catBox.left + (catBox.width - size) / 2;
+      const originY = catBox.top + (catBox.height - size) / 2;
+      // The extended paw is at 90% x and 47% y in the normalized reach frame.
+      const touch = {
+        x: switchBox.left + switchBox.width / 2 - originX - size * .90,
+        y: switchBox.top + switchBox.height / 2 - originY - size * (light === "night" ? .467 : .474),
+      };
+      if (!deskBox.width || !switchBox.width || !(size >= 24) ||
+          !Number.isFinite(touch.x) || !Number.isFinite(touch.y) ||
+          Math.abs(touch.x) > deskBox.width || Math.abs(touch.y) > size) {
+        mascot.endLampTask();
+        setLamp(desiredLampOn);
+        return;
+      }
+
+      runner.className = "desk-lamp-runner";
+      runner.setAttribute("aria-hidden", "true");
+      runner.dataset.phase = "walk";
+      runner.style.width = `${size}px`;
+      runner.style.height = `${size}px`;
+      runner.style.left = `${originX - deskBox.left}px`;
+      runner.style.top = `${originY - deskBox.top}px`;
+      runner.style.setProperty("--lamp-cat-sheet", `url("./copy-cat-lamp-${light}.webp")`);
+      runner.innerHTML = '<span class="desk-lamp-cat-art"></span>';
+      filing.append(runner);
+      lamp.setAttribute("aria-busy", "true");
+      const trip = { runner, animation: null };
+      errand = trip;
+
+      const start = { x: 0, y: 0 };
+      const approach = { x: touch.x - Math.min(9, size * .06), y: touch.y * .86 };
+      const duration = Math.min(680, Math.max(400, 290 + Math.hypot(touch.x, touch.y) * 4));
+      if (!await move(trip, steps(start, approach, duration, size), duration)) return;
+
+      runner.dataset.phase = "reach";
+      if (!await move(trip, [
+        { transform: translate(approach.x, approach.y) },
+        { transform: translate(touch.x, touch.y) },
+      ], 160, "ease-out")) return;
+
+      // Change the actual (and accessible) lamp state only on paw contact.
+      lamp.dataset.tapping = "true";
+      setLamp(desiredLampOn);
+      if (!await move(trip, [
+        { transform: translate(touch.x, touch.y) },
+        { transform: translate(touch.x, touch.y) },
+      ], 200)) return;
+
+      delete lamp.dataset.tapping;
+      runner.dataset.phase = "walk";
+      runner.dataset.direction = "back";
+      if (!await move(trip, steps(touch, start, duration, size), duration)) return;
+      finishErrand(false);
+      // Rapid clicks are combined into the final requested state, never stacked cats.
+      if (desiredLampOn !== lampIsOn()) walkToLamp();
+    }
+
     function toggleLamp() {
       if (stopped || !isOpen() || ws.dataset.workspacePage !== "desk") return;
-      setLamp(desk.dataset.lampOn !== "true");
+      desiredLampOn = errand ? !desiredLampOn : !lampIsOn();
+      if (errand) {
+        if (!paperMotion.enabled()) finishErrand(true);
+      } else walkToLamp();
+    }
+    function interruptErrand() {
+      finishErrand(true);
+    }
+    function syncMotion() {
+      if (!paperMotion.enabled()) finishErrand(true);
     }
     lamp.addEventListener("click", toggleLamp);
+    window.addEventListener("resize", interruptErrand);
+    const motionObserver = typeof MutationObserver === "function" ? new MutationObserver(syncMotion) : null;
+    motionObserver?.observe(document.documentElement, {
+      attributes: true, attributeFilter: ["data-bc-motion", "data-nexus-focus"],
+    });
     function cancelTimer() {
       if (timer !== undefined) clearTimeout(timer);
       timer = undefined;
@@ -78,8 +230,10 @@ const livingDesk = (() => {
         ws.dataset.deskLight = current.light;
         subtitle.textContent = current.light === "night" ? "Night shift" : "Day desk";
         // Temporary manual choices last until the next automatic day/night change.
-        setLamp(current.light === "night");
-      }
+        finishErrand(false);
+        desiredLampOn = current.light === "night";
+        setLamp(desiredLampOn);
+      } else if (document.hidden) finishErrand(true);
       scene.toggleAttribute("data-paused", Boolean(document.hidden));
       clock.textContent = current.clock;
       clock.setAttribute("datetime", now.toISOString());
@@ -92,7 +246,10 @@ const livingDesk = (() => {
     window.addEventListener("focus", tick);
     dispose = () => {
       stopped = true;
+      finishErrand(false);
       cancelTimer();
+      window.removeEventListener("resize", interruptErrand);
+      motionObserver?.disconnect?.();
       document.removeEventListener("visibilitychange", tick);
       window.removeEventListener("pageshow", tick);
       window.removeEventListener("focus", tick);
