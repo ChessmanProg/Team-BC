@@ -1,14 +1,14 @@
-/* A minute-accurate Eastern Time atmosphere, active only on the Paper Desk. */
+/* A minute-accurate Philippine Time atmosphere, active only on the Paper Desk. */
 const livingDesk = (() => {
-  const eastern = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  const philippine = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Manila", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   });
   const DAY_START = 6;
   const NIGHT_START = 18;
   let dispose = null;
 
-  function easternTime(now) {
-    const parts = Object.fromEntries(eastern.formatToParts(now).map(({ type, value }) => [type, value]));
+  function philippineTime(now) {
+    const parts = Object.fromEntries(philippine.formatToParts(now).map(({ type, value }) => [type, value]));
     const hour = Number(parts.hour);
     return {
       light: hour >= DAY_START && hour < NIGHT_START ? "day" : "night",
@@ -42,7 +42,7 @@ const livingDesk = (() => {
     const clock = document.createElement("time");
     clock.id = "desk-et-clock";
     clock.className = "desk-et-clock";
-    clock.title = "Eastern Time · Day 6 AM–6 PM, night 6 PM–6 AM";
+    clock.title = "Philippine Time · Day 6 AM–6 PM, night 6 PM–6 AM";
     topbar.append(clock);
 
     const scene = document.createElement("div");
@@ -225,7 +225,7 @@ const livingDesk = (() => {
         return;
       }
       const now = new Date();
-      const current = easternTime(now);
+      const current = philippineTime(now);
       if (ws.dataset.deskLight !== current.light) {
         ws.dataset.deskLight = current.light;
         subtitle.textContent = current.light === "night" ? "Night shift" : "Day desk";
@@ -263,5 +263,5 @@ const livingDesk = (() => {
     tick();
   }
 
-  return { start, stop, easternTime };
+  return { start, stop, philippineTime };
 })();
