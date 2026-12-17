@@ -1608,8 +1608,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
     const form = formHost.firstElementChild;
     const formNotice = form.querySelector("[data-template-form-notice]");
     const categoryInput = form.elements.category;
-    if (sampleLinks) form.elements.sample_links.value = savedSampleLinks(item).join("
-");
+    if (sampleLinks) form.elements.sample_links.value = savedSampleLinks(item).join("\n");
     if (item) {
       form.elements.title.value = item.title;
       categoryInput.value = item.category || "General";
