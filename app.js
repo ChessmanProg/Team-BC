@@ -411,7 +411,8 @@ const pageInfo = {
   "bc-ai": ["Photo Court", "Shoot your photo into the hoop to upload it."],
   "bc-ai-comment-template": ["Comment Templates", "Create, organize, and copy your team comment templates."],
   "bc-ai-comments": ["BC AI Comments", "Save, organize, and copy your team’s comments."],
-  "irr-bc-markdowns": ["IRR/BC Markdowns", ""],\n  "irr-tips": ["IRR Tips & Tricks", "Share rule reminders and sample photos with your team."],
+  "irr-bc-markdowns": ["IRR/BC Markdowns", ""],
+  "irr-tips": ["IRR Tips & Tricks", "Share rule reminders and sample photos with your team."],
   "official-brand-website": ["Official Brand Website", "Find the official website for a brand your team has saved."],
   "team-requests": ["Team requests", "Review requests to join this team."]
 };
@@ -736,7 +737,8 @@ async function renderICLogsPage(content, isCurrent) {
     const filtered=filteredRows();
     const columns=["Log ID","Agent name","Date","Category","IC extension / minutes","Details"];
     const values=filtered.map(row=>[logId(row),row.agent_name||"",row.log_date||"",row.category||"",row.extension_minutes??"",row.details||""]);
-    const csv=[columns,...values].map(line=>line.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+    const csv=[columns,...values].map(line=>line.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(",")).join("\r
+");
     const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
     const url=URL.createObjectURL(blob),link=document.createElement("a");
     link.href=url;link.download="team-bc-ic-logs.csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
@@ -787,7 +789,8 @@ async function importBulkCoaching() {
   const notice = $("#bulk-coaching-notice");
   const button = $("#bulk-coaching-save");
   const selectedDate = $("#bulk-coaching-date")?.value || "";
-  const lines = input.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const lines = input.value.split(/\r?
+/).map((line) => line.trim()).filter(Boolean);
   if (!lines.length) return message(notice, "Paste at least one schedule first.");
   const validStatuses = ["Scheduled","Completed","Cancelled"];
   const rows = [];
@@ -1607,7 +1610,8 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
     const form = formHost.firstElementChild;
     const formNotice = form.querySelector("[data-template-form-notice]");
     const categoryInput = form.elements.category;
-    if (sampleLinks) form.elements.sample_links.value = savedSampleLinks(item).join("\n");
+    if (sampleLinks) form.elements.sample_links.value = savedSampleLinks(item).join("
+");
     if (item) {
       form.elements.title.value = item.title;
       categoryInput.value = item.category || "General";
@@ -1633,7 +1637,8 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
       }
       if (sampleLinks) {
         const input = form.elements.sample_links;
-        const urls = input.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(httpHref);
+        const urls = input.value.split(/\r?
+/).map(line => line.trim()).filter(Boolean).map(httpHref);
         if (urls.some(url => !url)) {
           message(formNotice, "Enter valid website links, one per line.");
           input.focus();
@@ -1883,7 +1888,8 @@ async function renderPage(page) {
     else if (page === "quick-links") await renderQuickLinksPage(content, isCurrent);
     else if (page === "bc-ai") await renderBCAIPage(content);
     else if (Object.hasOwn(bcCommentPages, page)) await renderBCAIComments(content, bcCommentPages[page]);
-    else if (page === "irr-bc-markdowns") renderMarkdownsPage(content);\n    else if (page === "irr-tips") renderIRRTipsPage(content);
+    else if (page === "irr-bc-markdowns") renderMarkdownsPage(content);
+    else if (page === "irr-tips") renderIRRTipsPage(content);
     else if (page === "official-brand-website") renderOfficialBrandWebsite(content);
     else if (page === "team-requests") await renderTeamRequests(content, isCurrent);
     else await renderRecordsPage(page, content);
