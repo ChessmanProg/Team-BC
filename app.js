@@ -1635,8 +1635,7 @@ async function renderBCAIComments(content, { table, heading, label, sampleLinks 
       }
       if (sampleLinks) {
         const input = form.elements.sample_links;
-        const urls = input.value.split(/\r?
-/).map(line => line.trim()).filter(Boolean).map(httpHref);
+        const urls = input.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(httpHref);
         if (urls.some(url => !url)) {
           message(formNotice, "Enter valid website links, one per line.");
           input.focus();
