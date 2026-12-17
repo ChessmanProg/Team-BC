@@ -788,8 +788,7 @@ async function importBulkCoaching() {
   const notice = $("#bulk-coaching-notice");
   const button = $("#bulk-coaching-save");
   const selectedDate = $("#bulk-coaching-date")?.value || "";
-  const lines = input.value.split(/\r?
-/).map((line) => line.trim()).filter(Boolean);
+  const lines = input.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   if (!lines.length) return message(notice, "Paste at least one schedule first.");
   const validStatuses = ["Scheduled","Completed","Cancelled"];
   const rows = [];
