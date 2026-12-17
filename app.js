@@ -411,7 +411,7 @@ const pageInfo = {
   "bc-ai": ["Photo Court", "Shoot your photo into the hoop to upload it."],
   "bc-ai-comment-template": ["Comment Templates", "Create, organize, and copy your team comment templates."],
   "bc-ai-comments": ["BC AI Comments", "Save, organize, and copy your team’s comments."],
-  "irr-bc-markdowns": ["IRR/BC Markdowns", ""],
+  "irr-bc-markdowns": ["IRR/BC Markdowns", ""],\n  "irr-tips": ["IRR Tips & Tricks", "Share rule reminders and sample photos with your team."],
   "official-brand-website": ["Official Brand Website", "Find the official website for a brand your team has saved."],
   "team-requests": ["Team requests", "Review requests to join this team."]
 };
@@ -1883,7 +1883,7 @@ async function renderPage(page) {
     else if (page === "quick-links") await renderQuickLinksPage(content, isCurrent);
     else if (page === "bc-ai") await renderBCAIPage(content);
     else if (Object.hasOwn(bcCommentPages, page)) await renderBCAIComments(content, bcCommentPages[page]);
-    else if (page === "irr-bc-markdowns") renderMarkdownsPage(content);
+    else if (page === "irr-bc-markdowns") renderMarkdownsPage(content);\n    else if (page === "irr-tips") renderIRRTipsPage(content);
     else if (page === "official-brand-website") renderOfficialBrandWebsite(content);
     else if (page === "team-requests") await renderTeamRequests(content, isCurrent);
     else await renderRecordsPage(page, content);
