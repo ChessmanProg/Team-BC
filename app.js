@@ -737,8 +737,7 @@ async function renderICLogsPage(content, isCurrent) {
     const filtered=filteredRows();
     const columns=["Log ID","Agent name","Date","Category","IC extension / minutes","Details"];
     const values=filtered.map(row=>[logId(row),row.agent_name||"",row.log_date||"",row.category||"",row.extension_minutes??"",row.details||""]);
-    const csv=[columns,...values].map(line=>line.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(",")).join("\r
-");
+    const csv=[columns,...values].map(line=>line.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(",")).join("\r\n");
     const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
     const url=URL.createObjectURL(blob),link=document.createElement("a");
     link.href=url;link.download="team-bc-ic-logs.csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
