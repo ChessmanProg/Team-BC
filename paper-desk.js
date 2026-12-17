@@ -2,7 +2,7 @@ const paperDesk = (() => {
   const folders = [
     { page: "bc-ai-comments", art: "chat", glyph: "•••" },
     { page: "official-brand-website", art: "browser" },
-    { page: "irr-bc-markdowns", art: "checklist" },
+    { page: "irr-bc-markdowns", art: "checklist" },\n    { page: "irr-tips", art: "checklist", compact: true },
     { page: "bc-ai-comment-template", art: "checklist", compact: true },
     { page: "coaching", art: "calendar", glyph: "✓", compact: true },
     { page: "quick-links", art: "links", compact: true },
